@@ -11,7 +11,8 @@ export const GRIDLOCK_USER_AGENT =
 
 export const DEFAULT_TDLR_BASE_URL = "https://www.tdlr.texas.gov";
 export const ARTIFACT_BUCKET_URI = "gs://gridlock-artifacts";
-export const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
+export const RETENTION_TTL_DAYS = 90 as const;
+export const NINETY_DAYS_MS = RETENTION_TTL_DAYS * 24 * 60 * 60 * 1000;
 export const DEFAULT_DAILY_LOOKBACK_MS = 14 * 24 * 60 * 60 * 1000;
 export const MILESTONE_COST_THRESHOLD_USD = 25_000_000;
 export const MIN_POLITE_DELAY_MS = 1_500;

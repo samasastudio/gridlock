@@ -43,6 +43,7 @@ export {
   BranchIllustrationRequestSchema,
   BranchIllustrationResponseSchema,
   CANDIDATE_SELECTOR_PATCH_JSON_SCHEMA,
+  CANONICAL_EXEMPT_FIRESTORE_COLLECTIONS,
   CANONICAL_MILESTONE_LABEL,
   CONNECTOR_HEALTH_RECENT_RUNS_LIMIT,
   CandidateSelectorPatchSchema,
@@ -89,11 +90,13 @@ export {
   OrchestrationLayoutSpecSchema,
   OrchestrationNodeSpecSchema,
   PAINTER_AGENT_MODEL,
+  PERMITTED_GCS_DELETE_PREFIXES,
   PositiveIntegerStringSchema,
   ProjectDossierCardNodeSchema,
   ProjectSchema,
   RECENT_RUN_RECORDS_LIMIT,
   REPAIR_AGENT_MODEL,
+  RETENTION_TTL_DAYS,
   RepairChangelogEntrySchema,
   RepairChangelogResponseSchema,
   SCENARIO_BRANCH_WATERMARK,
@@ -108,6 +111,7 @@ export {
   RunRecordStatusSchema,
   RunSpanSchema,
   RunStageSchema,
+  TTL_ENABLED_FIRESTORE_COLLECTIONS,
   UI_ORCHESTRATION_AGENT_MODEL,
   UnknownConnectorError,
   FrameTimelineScrubberNodeSchema,
@@ -186,6 +190,7 @@ export {
   type UiOrchestrationAgentResult,
 } from "./use-cases/run-ui-orchestration-agent.ts";
 export { runOutOfBandRepairAgent } from "./use-cases/run-repair-agent.ts";
+export { validateRetentionSpineConfig } from "./use-cases/validate-retention-config.ts";
 
 export type {
   BootstrapCanvasInput,
