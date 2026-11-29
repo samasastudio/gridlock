@@ -40,6 +40,7 @@ import type {
 
 export {
   ARTIFACT_BUCKET_URI,
+  ArtifactBucketUriSchema,
   BranchIllustrationRequestSchema,
   BranchIllustrationResponseSchema,
   CANDIDATE_SELECTOR_PATCH_JSON_SCHEMA,
@@ -67,6 +68,7 @@ export {
   FrameTimelineNodeSchema,
   FrameTimelineResponseSchema,
   GRIDLOCK_USER_AGENT,
+  GcsBucketUriSchema,
   GeneratedIllustrationSchema,
   InvestigatePlanRequestSchema,
   InvestigatePlanResponseSchema,
@@ -214,12 +216,20 @@ export type GridlockHttpDeps = Omit<GridlockHttpControllerDeps, "imageEncoder"> 
 
 export async function evaluatePainterMilestoneGate(
   input: { timelineId?: string; observations: readonly Observation[]; now?: Date },
-  deps: { repository: GridlockRepository; imageEncoder?: PainterImageEncoder; spanSink?: RunSpanSink }
+  deps: {
+    repository: GridlockRepository;
+    imageEncoder?: PainterImageEncoder;
+    spanSink?: RunSpanSink;
+    artifactBucketUri?: string;
+  }
 ): Promise<PainterMilestoneGateOutcome> {
   return evaluatePainterMilestoneGateUseCase(input, {
     repository: deps.repository,
     imageEncoder: deps.imageEncoder ?? sharpImageEncoder,
     ...(deps.spanSink !== undefined ? { spanSink: deps.spanSink } : {}),
+    ...(deps.artifactBucketUri !== undefined
+      ? { artifactBucketUri: deps.artifactBucketUri }
+      : {}),
   });
 }
 
@@ -259,6 +269,7 @@ export async function ingestTdlrFiling(
     baseUrl?: string;
     now?: Date;
     robotsTxt?: string;
+    artifactBucketUri?: string;
   },
   deps: {
     repository: GridlockRepository;
@@ -284,6 +295,7 @@ export async function runTdlrDiscoverySweep(
     backfillEndYear?: number;
     minDelayMs?: number;
     maxRecordsPerRun?: number;
+    artifactBucketUri?: string;
   },
   deps: {
     repository: GridlockRepository;

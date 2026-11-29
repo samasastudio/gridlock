@@ -1,7 +1,6 @@
 import type { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import {
-  ARTIFACT_BUCKET_URI,
   BranchIllustrationResponseSchema,
   CANONICAL_MILESTONE_LABEL,
   FrameTimelineNodeSchema,
@@ -188,6 +187,7 @@ export function buildGeneratedIllustrationRecord(
     webpBuffer: Buffer;
     sha256: string;
     createdAt: string;
+    artifactBucketUri: string;
   }
 ): GeneratedIllustration {
   const turnNumber = params.parentPlate ? params.parentPlate.turnNumber + 1 : 1;
@@ -223,7 +223,7 @@ export function buildGeneratedIllustrationRecord(
     triggeringObservationIds: params.observations.map((obs) => obs.id),
     rawCaptureHashes: Array.from(new Set(params.observations.map((obs) => obs.rawCaptureHash))),
     prompt: params.prompt,
-    storageUri: `${ARTIFACT_BUCKET_URI}/${variant.storageDir}/${params.timelineId}/${illustrationId}.webp`,
+    storageUri: `${params.artifactBucketUri}/${variant.storageDir}/${params.timelineId}/${illustrationId}.webp`,
     mimeType: "image/webp",
     byteLength: params.webpBuffer.byteLength,
     sha256: params.sha256,

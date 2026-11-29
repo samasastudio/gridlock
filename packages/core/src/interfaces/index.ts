@@ -1,8 +1,10 @@
 export {
+  GcsBucketUriSchema,
   IsoCalendarDateSchema,
   PositiveIntegerStringSchema,
   Sha256HashSchema,
   TdlrProjectNumberSchema,
+  type GcsBucketUri,
   type IsoCalendarDate,
   type Sha256Hash,
   type TdlrProjectNumber,
@@ -158,6 +160,7 @@ export {
 
 export {
   ARTIFACT_BUCKET_URI,
+  ArtifactBucketUriSchema,
   CANDIDATE_SELECTOR_PATCH_JSON_SCHEMA,
   CANONICAL_MILESTONE_LABEL,
   CONNECTOR_HEALTH_RECENT_RUNS_LIMIT,

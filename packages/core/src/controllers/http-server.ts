@@ -4,11 +4,12 @@ import {
   type Server,
   type ServerResponse,
 } from "node:http";
-import type {
-  GeminiInteractionsClient,
-  GridlockRepository,
-  PainterImageEncoder,
-  RunSpanSink,
+import {
+  ArtifactBucketUriSchema,
+  type GeminiInteractionsClient,
+  type GridlockRepository,
+  type PainterImageEncoder,
+  type RunSpanSink,
 } from "../interfaces/index.ts";
 import type { TimelineBranchSlotTracker } from "../use-cases/timeline-branch-slots.ts";
 import { CORS_HEADERS, sendJson } from "./http-utils.ts";
@@ -29,6 +30,7 @@ export type GridlockHttpDeps = {
   spanSink?: RunSpanSink;
   branchSlotTracker?: TimelineBranchSlotTracker;
   maxBranchesPerTimeline?: number;
+  artifactBucketUri?: string;
   now?: () => Date;
 };
 
@@ -45,6 +47,22 @@ export async function handleGridlockHttpRequest(
   res: ServerResponse,
   deps: GridlockHttpDeps
 ): Promise<void> {
+  const parsedBucket =
+    deps.artifactBucketUri !== undefined
+      ? ArtifactBucketUriSchema.safeParse(deps.artifactBucketUri)
+      : null;
+  if (parsedBucket && !parsedBucket.success) {
+    sendJson(res, 500, {
+      error: "invalid_server_config",
+      message: "Invalid artifactBucketUri configuration",
+    });
+    return;
+  }
+  const resolvedDeps =
+    parsedBucket?.success
+      ? { ...deps, artifactBucketUri: parsedBucket.data }
+      : deps;
+
   if (req.method === "OPTIONS") {
     res.writeHead(204, CORS_HEADERS);
     res.end();
@@ -63,33 +81,33 @@ export async function handleGridlockHttpRequest(
   const { pathname } = parsedUrl;
 
   if (pathname === "/api/efficiency/scorecard") {
-    await handleGetEfficiencyScorecard(req, res, parsedUrl, deps);
+    await handleGetEfficiencyScorecard(req, res, parsedUrl, resolvedDeps);
     return;
   }
 
   if (pathname === "/api/repairs/changelog") {
-    await handleGetRepairChangelog(req, res, parsedUrl, deps);
+    await handleGetRepairChangelog(req, res, parsedUrl, resolvedDeps);
     return;
   }
 
   if (pathname === "/api/illustrations/timeline") {
-    await handleGetFrameTimeline(req, res, parsedUrl, deps);
+    await handleGetFrameTimeline(req, res, parsedUrl, resolvedDeps);
     return;
   }
 
   if (pathname === "/api/illustrations/branch") {
-    await handlePostIllustrationBranch(req, res, parsedUrl, deps);
+    await handlePostIllustrationBranch(req, res, parsedUrl, resolvedDeps);
     return;
   }
 
   if (pathname === "/api/investigate/plan") {
-    await handlePostInvestigatePlan(req, res, parsedUrl, deps);
+    await handlePostInvestigatePlan(req, res, parsedUrl, resolvedDeps);
     return;
   }
 
   const assetPlateId = matchIllustrationAssetId(pathname);
   if (assetPlateId !== null) {
-    await handleGetIllustrationAsset(req, res, parsedUrl, assetPlateId, deps);
+    await handleGetIllustrationAsset(req, res, parsedUrl, assetPlateId, resolvedDeps);
     return;
   }
 
@@ -100,8 +118,12 @@ export async function handleGridlockHttpRequest(
 }
 
 export function createGridlockHttpServer(deps: GridlockHttpDeps): Server {
+  const resolvedDeps =
+    deps.artifactBucketUri !== undefined
+      ? { ...deps, artifactBucketUri: ArtifactBucketUriSchema.parse(deps.artifactBucketUri) }
+      : deps;
   return createServer((req, res) => {
-    void handleGridlockHttpRequest(req, res, deps).catch((error: unknown) => {
+    void handleGridlockHttpRequest(req, res, resolvedDeps).catch((error: unknown) => {
       if (!res.headersSent) {
         sendJson(res, 500, {
           error: "internal_server_error",

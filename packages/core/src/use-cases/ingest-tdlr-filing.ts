@@ -2,6 +2,7 @@ import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import {
+  ArtifactBucketUriSchema,
   DEFAULT_TDLR_BASE_URL,
   MILESTONE_COST_THRESHOLD_USD,
   NINETY_DAYS_MS,
@@ -33,6 +34,7 @@ export async function ingestTdlrFiling(
     baseUrl?: string;
     now?: Date;
     robotsTxt?: string;
+    artifactBucketUri?: string;
   },
   deps: {
     repository: GridlockRepository;
@@ -40,6 +42,7 @@ export async function ingestTdlrFiling(
     spanSink?: RunSpanSink;
   }
 ): Promise<IngestFilingResult> {
+  const artifactBucketUri = ArtifactBucketUriSchema.parse(input.artifactBucketUri);
   const startedWallMs = Date.now();
   const baseUrl = (input.baseUrl ?? DEFAULT_TDLR_BASE_URL).replace(/\/+$/, "");
   const now = input.now ?? new Date();
@@ -146,6 +149,7 @@ export async function ingestTdlrFiling(
         folder: "quarantine",
         capturedAt: nowIso,
         expiresAt: plusNinetyDaysIso,
+        artifactBucketUri,
       });
       await deps.repository.saveRawCapture(quarantinedArtifact, gzipBuffer);
       await deps.repository.setConnectorStatus(config.connectorId, "selector_anomaly", nowIso);
@@ -172,6 +176,7 @@ export async function ingestTdlrFiling(
       folder: "artifacts",
       capturedAt: nowIso,
       expiresAt: isMilestone ? null : plusNinetyDaysIso,
+      artifactBucketUri,
     });
 
     const observation = ObservationSchema.parse({

@@ -1,4 +1,5 @@
 import {
+  ArtifactBucketUriSchema,
   DEFAULT_DAILY_LOOKBACK_MS,
   DEFAULT_TDLR_BASE_URL,
   DEFAULT_TDLR_SEARCH_FILTERS,
@@ -105,6 +106,7 @@ export async function runTdlrDiscoverySweep(
     backfillEndYear?: number;
     minDelayMs?: number;
     maxRecordsPerRun?: number;
+    artifactBucketUri?: string;
   },
   deps: {
     repository: GridlockRepository;
@@ -115,6 +117,7 @@ export async function runTdlrDiscoverySweep(
     spanSink?: RunSpanSink;
   }
 ): Promise<TdlrDiscoverySweepResult> {
+  const artifactBucketUri = ArtifactBucketUriSchema.parse(input.artifactBucketUri);
   const startedWallMs = Date.now();
   const mode: TdlrDiscoveryMode = input.mode ?? "daily";
   const baseUrl = (input.baseUrl ?? DEFAULT_TDLR_BASE_URL).replace(/\/+$/, "");
@@ -224,7 +227,7 @@ export async function runTdlrDiscoverySweep(
       if (acc.blockedResult) return acc;
       await sleep(baseDelayMs + Math.max(0, jitterMs()));
       const filingResult = await ingestTdlrFiling(
-        { projectNumber: row.ProjectNumber, baseUrl, now, robotsTxt: searchPhaseOutcome.robotsTxt },
+        { projectNumber: row.ProjectNumber, baseUrl, now, robotsTxt: searchPhaseOutcome.robotsTxt, artifactBucketUri },
         {
           repository: deps.repository,
           pageLoader,

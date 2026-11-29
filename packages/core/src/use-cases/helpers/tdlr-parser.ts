@@ -1,5 +1,4 @@
 import {
-  ARTIFACT_BUCKET_URI,
   ProjectSchema,
   RawCaptureSchema,
   type ConnectorConfig,
@@ -166,10 +165,12 @@ export function buildRawCapture(params: {
   folder: "artifacts" | "quarantine";
   capturedAt: string;
   expiresAt: string | null;
+  artifactBucketUri: string;
 }): RawCapture {
+  const { artifactBucketUri, ...rest } = params;
   return RawCaptureSchema.parse({
-    ...params,
-    storageUri: `${ARTIFACT_BUCKET_URI}/${params.folder}/${params.sha256}.gz`,
+    ...rest,
+    storageUri: `${artifactBucketUri}/${params.folder}/${params.sha256}.gz`,
     referencedByMilestone: params.folder === "quarantine" || params.expiresAt === null,
   });
 }
