@@ -143,6 +143,20 @@ export {
 } from "./ui-orchestration-models.ts";
 
 export {
+  CANONICAL_EXEMPT_FIRESTORE_COLLECTIONS,
+  FirebaseFirestoreConfigSchema,
+  FirestoreIndexesConfigSchema,
+  GcsLifecycleConfigSchema,
+  PERMITTED_GCS_DELETE_PREFIXES,
+  TTL_ENABLED_FIRESTORE_COLLECTIONS,
+  type FirebaseFirestoreConfig,
+  type FirestoreIndexesConfig,
+  type GcsLifecycleConfig,
+  type RetentionConfigValidationResult,
+  type RetentionSpineConfigInput,
+} from "./retention-models.ts";
+
+export {
   ARTIFACT_BUCKET_URI,
   CANDIDATE_SELECTOR_PATCH_JSON_SCHEMA,
   CANONICAL_MILESTONE_LABEL,
@@ -172,6 +186,7 @@ export {
   PAINTER_AGENT_MODEL,
   RECENT_RUN_RECORDS_LIMIT,
   REPAIR_AGENT_MODEL,
+  RETENTION_TTL_DAYS,
   SCENARIO_BRANCH_WATERMARK,
   UI_ORCHESTRATION_AGENT_MODEL,
 } from "./constants.ts";

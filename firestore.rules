@@ -1,0 +1,19 @@
+// Gridlock Cloud Firestore Standard Edition (`(default)` database) Security Rules.
+//
+// Security Posture: Strict deny-all for all client SDK access.
+//
+// Gridlock's persistence spine (`projects`, `observations`, `raw_captures`,
+// `generated_illustrations`, `connector_configs`, `repair_changelog`,
+// `run_records`, `efficiency_scorecard`) is accessed exclusively by trusted
+// Cloud Run Service and Cloud Run Job workloads using server-side Firebase
+// Admin SDK / IAM service-account credentials, which bypass client Security Rules.
+// No client SDKs read from or write to Firestore directly.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

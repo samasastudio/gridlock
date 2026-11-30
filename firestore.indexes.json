@@ -1,0 +1,59 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "observations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "projectNumber", "order": "ASCENDING" },
+        { "fieldPath": "observedAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "run_records",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "execution_mode", "order": "ASCENDING" },
+        { "fieldPath": "recordedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "repair_changelog",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "connectorId", "order": "ASCENDING" },
+        { "fieldPath": "patchPromotedAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "generated_illustrations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "timelineId", "order": "ASCENDING" },
+        { "fieldPath": "turnNumber", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "generated_illustrations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "turnNumber", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "raw_captures",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "generated_illustrations",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    }
+  ]
+}
