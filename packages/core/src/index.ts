@@ -137,6 +137,21 @@ export {
   defaultSearchLoader,
   type PlaywrightPageLike,
 } from "./adapters/http-loaders.ts";
+export {
+  createFirestoreGcsGridlockRepository,
+  type FirestoreGcsRepositoryOptions,
+} from "./adapters/firestore-gcs-repository.ts";
+export type {
+  FirestoreClientLike,
+  FirestoreCollectionLike,
+  FirestoreDocRefLike,
+  FirestoreDocSnapshotLike,
+  FirestoreQueryLike,
+  FirestoreQuerySnapshotLike,
+  FirestoreTransactionLike,
+  GcsBucketLike,
+  GcsFileLike,
+} from "./adapters/firestore-gcs-helpers.ts";
 export { createInMemoryGridlockRepository } from "./adapters/in-memory-repository.ts";
 export {
   createSharpImageEncoder,
