@@ -473,6 +473,16 @@ export function evaluateSourceFileLintRules(relPathRaw, content) {
             `${relPath}:${index + 1}: Retired glossary stem in schema property "${retiredKeyMatch[1]}" — align field name with GLOSSARY.md`
           );
         }
+        if (
+          /^\s*export\s+(?:async\s+)?function\b/.test(stripped) ||
+          /^\s*export\s+const\s+[A-Za-z_$][\w$]*\s*(?::[^=]+)?=\s*(?:async\s+)?(?:\([^)]*\)\s*(?::[^=]+)?|[A-Za-z_$][\w$]*)\s*=>/.test(
+            stripped
+          )
+        ) {
+          violations.push(
+            `${relPath}:${index + 1}: Clean Architecture violation — interfaces/ must only export Zod schemas, types, contracts, and constants, not runtime functions (move pure helpers to use-cases/helpers/) (ADR-0004)`
+          );
+        }
       }
     }
   }
