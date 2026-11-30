@@ -589,6 +589,11 @@ export function evaluateSourceFileLintRules(relPathRaw, content) {
           `${relPath}:${index + 1}: Deprecated Gemini model ID — use gemini-3.8-flash or gemini-3-pro-image (CODING_STANDARDS.md §4)`
         );
       }
+      if (/^\s*void\s+[A-Za-z_$][\w$]*\s*;/.test(stripped)) {
+        violations.push(
+          `${relPath}:${index + 1}: Unused-local silencer (\`void <ident>;\`) is prohibited in packages/*/src/ — remove forward-scaffolding until wired (CODING_STANDARDS.md §1)`
+        );
+      }
     }
   }
 

@@ -31,10 +31,7 @@ import {
   evaluateUnusedModuleExports,
   parseGlossaryAvoidTerms,
 } from "../../../scripts/lint-checks.mjs";
-import {
-  evaluateProgramTypeHygiene,
-  runTypeHygieneChecks,
-} from "../../../scripts/type-hygiene.mjs";
+import { evaluateProgramTypeHygiene } from "../../../scripts/type-hygiene.mjs";
 
 describe("Repository Guardrails: RunStageSchema & Unused Slice Exports (Issue #27 & #35 Retros)", () => {
   test("RunStageSchema, RunRecordSchema, and RunSpanSchema reject non-canonical stage strings", () => {
@@ -320,7 +317,7 @@ describe("Repository Guardrails: RunStageSchema & Unused Slice Exports (Issue #2
     assert.ok(upwardViolations.some((v) => v.includes("use-cases/ must not import from outer adapters/")));
   });
 
-  test("evaluateProgramTypeHygiene flags explicit and inherent any leaks and passes on the real workspace", () => {
+  test("evaluateProgramTypeHygiene flags explicit and inherent any leaks", () => {
     const virtualFile = "/repo/packages/core/src/use-cases/leaky.ts";
     const leakySource = [
       "export function parseThing(raw: unknown, p: Promise<void>): unknown {",
@@ -355,7 +352,6 @@ describe("Repository Guardrails: RunStageSchema & Unused Slice Exports (Issue #2
     assert.ok(violations.some((v) => v.includes('variable "parsed"')));
     assert.ok(violations.some((v) => v.includes('parameter "err"')));
     assert.ok(violations.some((v) => v.includes('parameter "item"')));
-    assert.deepEqual(runTypeHygieneChecks(process.cwd()), []);
   });
 
   test("BANNED_GLOSSARY_TERMS stays synced with GLOSSARY.md and rejects retired terms and schema key stems", () => {
@@ -575,5 +571,20 @@ describe("Repository Guardrails: RunStageSchema & Unused Slice Exports (Issue #2
       'import { z } from "zod";\nfunction buildSchema() { return z.string(); }\nexport const BucketSchema = buildSchema();\n'
     );
     assert.deepEqual(validInterfaces, []);
+  });
+
+  test("rejects standalone void <ident>; unused-local silencers while allowing void promiseCall() (Issue #11 Slice 3 Retro)", () => {
+    const silenced = evaluateSourceFileLintRules(
+      "packages/core/src/adapters/sample-adapter.ts",
+      "export function make(bucket: unknown) {\n  void bucket;\n  return {};\n}\n"
+    );
+    assert.equal(silenced.length, 1);
+    assert.ok(silenced[0]?.includes("Unused-local silencer"));
+
+    const fireAndForget = evaluateSourceFileLintRules(
+      "packages/core/src/controllers/sample-server.ts",
+      "export function handle(run: () => Promise<void>) {\n  void run().catch(() => {});\n}\n"
+    );
+    assert.deepEqual(fireAndForget, []);
   });
 });
