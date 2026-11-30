@@ -23,6 +23,11 @@ import {
   type PainterUseCaseDeps,
   type PaintMilestoneDeltaInput,
 } from "./use-cases/run-painter-agent.ts";
+import {
+  runScheduledSweepJob as runScheduledSweepJobUseCase,
+  type ScheduledSweepJobInput,
+  type ScheduledSweepJobUseCaseDeps,
+} from "./use-cases/run-scheduled-sweep-job.ts";
 import { runTdlrDiscoverySweep as runTdlrDiscoverySweepUseCase } from "./use-cases/run-tdlr-discovery.ts";
 import type {
   GridlockRepository,
@@ -32,15 +37,17 @@ import type {
   PainterImageEncoder,
   SearchLoader,
   StatefulPainterResult,
-  TdlrDiscoveryMode,
+  TdlrDiscoverySweepInput,
   TdlrDiscoverySweepResult,
-  TdlrSearchFilter,
   RunSpanSink,
+  ScheduledSweepJobResult,
 } from "./interfaces/index.ts";
 
 export {
   ARTIFACT_BUCKET_URI,
   ArtifactBucketUriSchema,
+  BACKFILL_ERA_IDS,
+  BackfillEraIdSchema,
   BranchIllustrationRequestSchema,
   BranchIllustrationResponseSchema,
   CANDIDATE_SELECTOR_PATCH_JSON_SCHEMA,
@@ -307,18 +314,7 @@ export async function ingestTdlrFiling(
 }
 
 export async function runTdlrDiscoverySweep(
-  input: {
-    mode?: TdlrDiscoveryMode;
-    baseUrl?: string;
-    now?: Date;
-    sinceDate?: Date;
-    searchFilters?: readonly TdlrSearchFilter[];
-    backfillStartYear?: number;
-    backfillEndYear?: number;
-    minDelayMs?: number;
-    maxRecordsPerRun?: number;
-    artifactBucketUri?: string;
-  },
+  input: TdlrDiscoverySweepInput,
   deps: {
     repository: GridlockRepository;
     pageLoader?: PageLoader;
@@ -335,6 +331,29 @@ export async function runTdlrDiscoverySweep(
     ...(deps.sleep !== undefined ? { sleep: deps.sleep } : {}),
     ...(deps.jitterMs !== undefined ? { jitterMs: deps.jitterMs } : {}),
     ...(deps.spanSink !== undefined ? { spanSink: deps.spanSink } : {}),
+  });
+}
+
+export type ScheduledSweepJobDeps = Omit<
+  ScheduledSweepJobUseCaseDeps,
+  "pageLoader" | "searchLoader" | "imageEncoder"
+> & {
+  pageLoader?: PageLoader;
+  searchLoader?: SearchLoader;
+  imageEncoder?: PainterImageEncoder;
+};
+
+export type { ScheduledSweepJobInput };
+
+export async function runScheduledSweepJob(
+  input: ScheduledSweepJobInput,
+  deps: ScheduledSweepJobDeps
+): Promise<ScheduledSweepJobResult> {
+  return runScheduledSweepJobUseCase(input, {
+    ...deps,
+    pageLoader: deps.pageLoader ?? defaultPageLoader,
+    searchLoader: deps.searchLoader ?? defaultSearchLoader,
+    imageEncoder: deps.imageEncoder ?? sharpImageEncoder,
   });
 }
 

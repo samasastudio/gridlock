@@ -11,6 +11,7 @@ import {
   type SearchLoader,
   type SiteAccessCheckResult,
   type TdlrDiscoveryMode,
+  type TdlrDiscoverySweepInput,
   type TdlrDiscoverySweepResult,
   type TdlrSearchFilter,
   type TdlrSearchRow,
@@ -96,18 +97,7 @@ async function executeSearchFilterSweep(params: {
 }
 
 export async function runTdlrDiscoverySweep(
-  input: {
-    mode?: TdlrDiscoveryMode;
-    baseUrl?: string;
-    now?: Date;
-    sinceDate?: Date;
-    searchFilters?: readonly TdlrSearchFilter[];
-    backfillStartYear?: number;
-    backfillEndYear?: number;
-    minDelayMs?: number;
-    maxRecordsPerRun?: number;
-    artifactBucketUri?: string;
-  },
+  input: TdlrDiscoverySweepInput,
   deps: {
     repository: GridlockRepository;
     pageLoader: PageLoader;
