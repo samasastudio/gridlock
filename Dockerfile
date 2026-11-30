@@ -32,6 +32,8 @@ COPY scripts/cloud-run-bootstrap.mjs ./scripts/cloud-run-bootstrap.mjs
 COPY scripts/start-cloud-run-service.mjs ./scripts/start-cloud-run-service.mjs
 COPY scripts/run-cloud-run-job.mjs ./scripts/run-cloud-run-job.mjs
 
+RUN chmod -R a+rX /app
+
 USER node
 
 EXPOSE 8080
