@@ -30,6 +30,7 @@ RUN cd /app/packages/core \
 COPY --from=builder /app/packages/core/dist ./packages/core/dist
 COPY scripts/cloud-run-bootstrap.mjs ./scripts/cloud-run-bootstrap.mjs
 COPY scripts/start-cloud-run-service.mjs ./scripts/start-cloud-run-service.mjs
+COPY scripts/run-cloud-run-job.mjs ./scripts/run-cloud-run-job.mjs
 
 USER node
 
