@@ -1,4 +1,5 @@
 import { Firestore } from "@google-cloud/firestore";
+import { Storage } from "@google-cloud/storage";
 import {
   ArtifactBucketUriSchema,
   ConnectorConfigSchema,
@@ -13,6 +14,7 @@ import {
   type Observation,
   type Project,
 } from "../interfaces/index.ts";
+import { createFirestoreGcsBlobMethods } from "./firestore-gcs-blobs.ts";
 import {
   assertStoredIdentity,
   assertValidFirestoreDocId,
@@ -21,6 +23,7 @@ import {
   resolveConnectorDoc,
   stripUndefinedFields,
   wrapFirestoreSdk,
+  wrapGcsBucketSdk,
   type FirestoreClientLike,
   type GcsBucketLike,
 } from "./firestore-gcs-helpers.ts";
@@ -69,8 +72,12 @@ export function createFirestoreGcsGridlockRepository(
         ignoreUndefinedProperties: true,
       })
     );
+  const bucket =
+    options.bucketClient ??
+    wrapGcsBucketSdk(new Storage({ projectId }).bucket(bucketName));
 
   return {
+    ...createFirestoreGcsBlobMethods({ firestore, bucket, bucketName }),
     async getActiveConnectorConfig(
       connectorId: string
     ): Promise<ConnectorConfig> {
@@ -191,25 +198,10 @@ export function createFirestoreGcsGridlockRepository(
       return snap.docs.map((doc) => ProjectSchema.parse(doc.data()));
     },
 
-    getRawCaptureByHash: stubInSlice3a("getRawCaptureByHash"),
-    saveRawCapture: stubInSlice3a("saveRawCapture"),
-    updateRawCaptureMetadata: stubInSlice3a("updateRawCaptureMetadata"),
-    readArtifactGzip: stubInSlice3a("readArtifactGzip"),
     recordRunRecord: stubInSlice3a("recordRunRecord"),
     getEfficiencyScorecard: stubInSlice3a("getEfficiencyScorecard"),
     listRunRecords: stubInSlice3a("listRunRecords"),
     promoteConnectorConfig: stubInSlice3a("promoteConnectorConfig"),
     listRepairChangelog: stubInSlice3a("listRepairChangelog"),
-    saveGeneratedIllustration: stubInSlice3a("saveGeneratedIllustration"),
-    getGeneratedIllustrationById: stubInSlice3a("getGeneratedIllustrationById"),
-    getGeneratedIllustrationByInteractionId: stubInSlice3a(
-      "getGeneratedIllustrationByInteractionId"
-    ),
-    listGeneratedIllustrationsByTimeline: stubInSlice3a(
-      "listGeneratedIllustrationsByTimeline"
-    ),
-    readGeneratedIllustrationWebp: stubInSlice3a(
-      "readGeneratedIllustrationWebp"
-    ),
   };
 }
