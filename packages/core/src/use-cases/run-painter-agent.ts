@@ -1,5 +1,6 @@
 import type { Buffer } from "node:buffer";
 import {
+  ArtifactBucketUriSchema,
   DEFAULT_MAX_BRANCHES_PER_TIMELINE,
   DEFAULT_TIMELINE_ID,
   GeneratedIllustrationSchema,
@@ -12,9 +13,7 @@ import {
   type GridlockRepository,
   type Observation,
   type PainterErrorCode,
-  type PainterImageEncoder,
   type StatefulPainterResult,
-  type RunSpanSink,
 } from "../interfaces/index.ts";
 import { hydrateTimelineNodes } from "./get-frame-timeline.ts";
 import {
@@ -46,21 +45,16 @@ import {
   requestChainedOrFallbackPainterInteraction,
   tryCreatePainterInteraction,
   type PainterTurnContext,
+  type PainterTurnDeps,
 } from "./painter-turn-runner.ts";
 
-export interface PainterUseCaseDeps {
-  repository: GridlockRepository;
+export interface PainterUseCaseDeps extends PainterTurnDeps {
   geminiClient: GeminiInteractionsClient;
-  imageEncoder: PainterImageEncoder;
-  spanSink?: RunSpanSink;
   branchSlotTracker?: TimelineBranchSlotTracker;
 }
 
-export interface BranchIllustrationDeps {
-  repository: GridlockRepository;
+export interface BranchIllustrationDeps extends PainterTurnDeps {
   geminiClient?: GeminiInteractionsClient;
-  imageEncoder: PainterImageEncoder;
-  spanSink?: RunSpanSink;
   branchSlotTracker?: TimelineBranchSlotTracker;
   maxBranchesPerTimeline?: number;
   now?: () => Date;
@@ -281,6 +275,7 @@ function checkBranchPreconditions(params: {
 }
 
 export async function branchTimeline(input: BranchTimelineInput, deps: PainterUseCaseDeps): Promise<StatefulPainterResult> {
+  const artifactBucketUri = ArtifactBucketUriSchema.parse(deps.artifactBucketUri);
   const trimmedScenario = input.scenarioPrompt.trim();
   const parentPlate = await deps.repository.getGeneratedIllustrationByInteractionId(input.parentInteractionId);
   const timelineId = input.timelineId ?? parentPlate?.timelineId ?? DEFAULT_TIMELINE_ID;
@@ -289,7 +284,7 @@ export async function branchTimeline(input: BranchTimelineInput, deps: PainterUs
 
   const admission = await slotTracker.withTimelineBranchAdmission(timelineId, async (reserve) => {
     const { ctx, existingPlates } = await preparePainterTurn(
-      { timelineId, ...(input.now !== undefined ? { now: input.now } : {}) },
+      { timelineId, artifactBucketUri, ...(input.now !== undefined ? { now: input.now } : {}) },
       deps
     );
     const check = checkBranchPreconditions({
@@ -329,6 +324,7 @@ export async function branchIllustration(
   deps: BranchIllustrationDeps
 ): Promise<BranchIllustrationResult> {
   try {
+    const artifactBucketUri = ArtifactBucketUriSchema.parse(deps.artifactBucketUri);
     const startedWallMs = Date.now();
     const trimmedScenario = input.scenarioPrompt.trim();
     const parentCandidate = await deps.repository.getGeneratedIllustrationByInteractionId(input.interactionId);
@@ -379,7 +375,7 @@ export async function branchIllustration(
       if (!deps.geminiClient) {
         return { admitted: false as const, response: branchIllustrationError("painter_unavailable", "Stateful Painter Agent Gemini client is not configured") };
       }
-      const ctx = createPainterTurnContext({ timelineId, existingPlates: validTimelineIllustrations, now, startedWallMs }, deps);
+      const ctx = createPainterTurnContext({ timelineId, existingPlates: validTimelineIllustrations, now, startedWallMs, artifactBucketUri }, deps);
       return { admitted: true as const, ctx, validParent: check.validParent, parentNode: parentHydrated.nodes[0], geminiClient: deps.geminiClient, slot: reserve() };
     });
     if (!admission.admitted) return admission.response;

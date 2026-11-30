@@ -22,3 +22,16 @@ export const PositiveIntegerStringSchema = z
   .string()
   .regex(/^\d+$/, "Expected positive integer")
   .transform((val) => Number.parseInt(val, 10));
+
+export const GcsBucketUriSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/\/+$/, ""))
+  .refine(
+    (value) =>
+      /^gs:\/\/[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$/.test(value) &&
+      !value.slice(5).includes(".."),
+    "Expected GCS bucket URI (e.g. gs://samasastudio-gridlock-artifacts) without object path segments"
+  );
+
+export type GcsBucketUri = z.infer<typeof GcsBucketUriSchema>;

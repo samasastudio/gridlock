@@ -1,5 +1,6 @@
 import type { Buffer } from "node:buffer";
 import {
+  ArtifactBucketUriSchema,
   DEFAULT_TIMELINE_ID,
   PAINTER_AGENT_MODEL,
   SCENARIO_BRANCH_WATERMARK,
@@ -32,6 +33,13 @@ import {
 import { isWebpBuffer } from "./helpers/webp-codec.ts";
 import { recordAgenticStageRun, recordStageRun } from "./record-run.ts";
 
+export interface PainterTurnDeps {
+  repository: GridlockRepository;
+  imageEncoder: PainterImageEncoder;
+  spanSink?: RunSpanSink;
+  artifactBucketUri?: string;
+}
+
 export interface PainterTurnContext {
   timelineId: string;
   activeIllustration: GeneratedIllustration | null;
@@ -40,6 +48,7 @@ export interface PainterTurnContext {
   repository: GridlockRepository;
   imageEncoder: PainterImageEncoder;
   spanSink?: RunSpanSink;
+  artifactBucketUri: string;
 }
 
 export type PainterMilestoneGateOutcome =
@@ -52,8 +61,14 @@ export type PainterMilestoneGateOutcome =
     };
 
 export function createPainterTurnContext(
-  params: { timelineId: string; existingPlates: readonly GeneratedIllustration[]; now: Date; startedWallMs?: number },
-  deps: { repository: GridlockRepository; imageEncoder: PainterImageEncoder; spanSink?: RunSpanSink }
+  params: {
+    timelineId: string;
+    existingPlates: readonly GeneratedIllustration[];
+    now: Date;
+    startedWallMs?: number;
+    artifactBucketUri?: string;
+  },
+  deps: PainterTurnDeps
 ): PainterTurnContext {
   return {
     timelineId: params.timelineId,
@@ -62,20 +77,27 @@ export function createPainterTurnContext(
     startedWallMs: params.startedWallMs ?? Date.now(),
     repository: deps.repository,
     imageEncoder: deps.imageEncoder,
+    artifactBucketUri:
+      params.artifactBucketUri ?? ArtifactBucketUriSchema.parse(deps.artifactBucketUri),
     ...(deps.spanSink !== undefined ? { spanSink: deps.spanSink } : {}),
   };
 }
 
 export async function preparePainterTurn(
-  input: { timelineId?: string; now?: Date },
-  deps: { repository: GridlockRepository; imageEncoder: PainterImageEncoder; spanSink?: RunSpanSink }
+  input: { timelineId?: string; now?: Date; artifactBucketUri?: string },
+  deps: PainterTurnDeps
 ): Promise<{ ctx: PainterTurnContext; existingPlates: GeneratedIllustration[] }> {
+  const artifactBucketUri =
+    input.artifactBucketUri ?? ArtifactBucketUriSchema.parse(deps.artifactBucketUri);
   const startedWallMs = Date.now();
   const timelineId = input.timelineId ?? DEFAULT_TIMELINE_ID;
   const now = input.now ?? new Date();
   const existingPlates = await deps.repository.listGeneratedIllustrationsByTimeline(timelineId);
   return {
-    ctx: createPainterTurnContext({ timelineId, existingPlates, now, startedWallMs }, deps),
+    ctx: createPainterTurnContext(
+      { timelineId, existingPlates, now, startedWallMs, artifactBucketUri },
+      deps
+    ),
     existingPlates,
   };
 }
@@ -128,7 +150,7 @@ async function recordMilestoneSkip(
 
 export async function evaluatePainterMilestoneGate(
   input: { timelineId?: string; observations: readonly Observation[]; now?: Date },
-  deps: { repository: GridlockRepository; imageEncoder: PainterImageEncoder; spanSink?: RunSpanSink }
+  deps: PainterTurnDeps
 ): Promise<PainterMilestoneGateOutcome> {
   const { ctx, existingPlates } = await preparePainterTurn(input, deps);
   const milestoneObservations = evaluateMilestoneObservations(input.observations, existingPlates);
@@ -274,7 +296,7 @@ export async function finalizePaintedIllustrationTurn(
   if (params.isBranch && !hasScenarioBranchRightsXmp(encoded.webpBuffer)) {
     return failClosedPainter(ctx, { stage: params.stage, reason: "Encoded Scenario Branch illustration missing required XMP rights watermark metadata", errorCode: "corrupt_or_empty_image", tokensUsed, interactionId, observations: params.observations });
   }
-  const plate = buildGeneratedIllustrationRecord({ ...params, rebootstrappedFromParentWebp, timelineId: ctx.timelineId, interactionId, webpBuffer: encoded.webpBuffer, sha256: encoded.sha256, createdAt: ctx.now.toISOString() });
+  const plate = buildGeneratedIllustrationRecord({ ...params, rebootstrappedFromParentWebp, timelineId: ctx.timelineId, interactionId, webpBuffer: encoded.webpBuffer, sha256: encoded.sha256, createdAt: ctx.now.toISOString(), artifactBucketUri: ctx.artifactBucketUri });
   await (params.onCommitIllustration
     ? params.onCommitIllustration(plate, encoded.webpBuffer)
     : ctx.repository.saveGeneratedIllustration(plate, encoded.webpBuffer));

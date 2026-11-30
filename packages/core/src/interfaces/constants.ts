@@ -5,12 +5,15 @@ import {
 } from "./filing-models.ts";
 import type { WorkspaceCardType } from "./workspace-layout-models.ts";
 import type { EfficiencyScorecard } from "./run-record-models.ts";
+import { GcsBucketUriSchema } from "./primitives.ts";
 
 export const GRIDLOCK_USER_AGENT =
   "GridlockCivicResearchBot/1.0 (+https://samasastudio.com; contact@samasastudio.com)";
 
 export const DEFAULT_TDLR_BASE_URL = "https://www.tdlr.texas.gov";
 export const ARTIFACT_BUCKET_URI = "gs://gridlock-artifacts";
+export const ArtifactBucketUriSchema =
+  GcsBucketUriSchema.default(ARTIFACT_BUCKET_URI);
 export const RETENTION_TTL_DAYS = 90 as const;
 export const NINETY_DAYS_MS = RETENTION_TTL_DAYS * 24 * 60 * 60 * 1000;
 export const DEFAULT_DAILY_LOOKBACK_MS = 14 * 24 * 60 * 60 * 1000;
