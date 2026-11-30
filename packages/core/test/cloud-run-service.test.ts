@@ -188,6 +188,7 @@ describe("Cloud Run Service /healthz, Runtime Env & Container (Issue #11 Slice 4
     assert.match(dockerfile, /packages\/core\/package\.json/);
     assert.match(dockerfile, /scripts\/cloud-run-bootstrap\.mjs/);
     assert.match(dockerfile, /scripts\/start-cloud-run-service\.mjs/);
+    assert.match(dockerfile, /chmod -R a\+rX \/app/);
     assert.match(dockerfile, /^USER node$/m);
     assert.equal(/playwright|chromium/i.test(dockerfile), false);
     assert.equal(/\.npmrc/.test(dockerfile), false);
