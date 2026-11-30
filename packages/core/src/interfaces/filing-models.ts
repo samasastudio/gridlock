@@ -173,6 +173,19 @@ export interface TdlrSearchFilter {
   value: string;
 }
 
+export interface TdlrDiscoverySweepInput {
+  mode?: TdlrDiscoveryMode;
+  baseUrl?: string;
+  now?: Date;
+  sinceDate?: Date;
+  searchFilters?: readonly TdlrSearchFilter[];
+  backfillStartYear?: number;
+  backfillEndYear?: number;
+  minDelayMs?: number;
+  maxRecordsPerRun?: number;
+  artifactBucketUri?: string;
+}
+
 export type TdlrDiscoverySweepResult =
   | {
       status: "completed";

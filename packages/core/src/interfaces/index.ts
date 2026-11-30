@@ -32,6 +32,7 @@ export {
   type SiteAccessInput,
   type RawCapture,
   type TdlrDiscoveryMode,
+  type TdlrDiscoverySweepInput,
   type TdlrDiscoverySweepResult,
   type TdlrFieldLabels,
   type TdlrSearchFilter,
@@ -163,13 +164,18 @@ export {
 } from "./retention-models.ts";
 
 export {
+  BACKFILL_ERA_IDS,
+  BackfillEraIdSchema,
   CloudRunRuntimeEnvSchema,
   HealthzResponseSchema,
   RuntimeEnvError,
   RuntimeEnvModeSchema,
+  type BackfillEraId,
   type CloudRunRuntimeEnv,
   type HealthzResponse,
   type RuntimeEnvMode,
+  type ScheduledSweepJobResult,
+  type ScheduledSweepPaintStep,
 } from "./runtime-models.ts";
 
 export {
