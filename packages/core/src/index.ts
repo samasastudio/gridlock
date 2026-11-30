@@ -50,6 +50,7 @@ export {
   CandidateSelectorPatchSchema,
   CitedObservationSchema,
   CitedProjectSchema,
+  CloudRunRuntimeEnvSchema,
   ConnectorConfigSchema,
   ConnectorHealthCardNodeSchema,
   ConnectorStatusSchema,
@@ -68,8 +69,11 @@ export {
   FrameTimelineNodeSchema,
   FrameTimelineResponseSchema,
   GRIDLOCK_USER_AGENT,
+  GcpProjectIdSchema,
   GcsBucketUriSchema,
   GeneratedIllustrationSchema,
+  HealthzResponseSchema,
+  HttpUrlSchema,
   InvestigatePlanRequestSchema,
   InvestigatePlanResponseSchema,
   IsoCalendarDateSchema,
@@ -113,6 +117,8 @@ export {
   RunRecordStatusSchema,
   RunSpanSchema,
   RunStageSchema,
+  RuntimeEnvError,
+  RuntimeEnvModeSchema,
   TTL_ENABLED_FIRESTORE_COLLECTIONS,
   UI_ORCHESTRATION_AGENT_MODEL,
   UnknownConnectorError,
@@ -206,6 +212,7 @@ export {
   type UiOrchestrationAgentInput,
   type UiOrchestrationAgentResult,
 } from "./use-cases/run-ui-orchestration-agent.ts";
+export { parseCloudRunRuntimeEnv } from "./use-cases/runtime-env.ts";
 export { runOutOfBandRepairAgent } from "./use-cases/run-repair-agent.ts";
 export { validateRetentionSpineConfig } from "./use-cases/validate-retention-config.ts";
 
