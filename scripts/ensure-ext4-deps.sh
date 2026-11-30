@@ -28,7 +28,23 @@ all_declared_deps_present() {
   ' "$nm_dir" "$REPO_ROOT/package.json" "$REPO_ROOT"/packages/*/package.json 2>/dev/null
 }
 
-PKG_SHA="$(cat "$REPO_ROOT/package.json" "$REPO_ROOT"/packages/*/package.json | sha256sum | cut -d' ' -f1)"
+PKG_SHA="$(
+  node -e '
+    const crypto = require("node:crypto");
+    const fs = require("node:fs");
+    const deps = process.argv.slice(1).map((file) => {
+      const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+      return {
+        file,
+        dependencies: pkg.dependencies ?? {},
+        devDependencies: pkg.devDependencies ?? {},
+      };
+    });
+    process.stdout.write(
+      crypto.createHash("sha256").update(JSON.stringify(deps)).digest("hex")
+    );
+  ' "$REPO_ROOT/package.json" "$REPO_ROOT"/packages/*/package.json
+)"
 
 # In standard CI or non-virtiofs environments, exit fast when all declared dependencies exist
 # (and write the manifest stamp if missing after CI npm install), or bootstrap cold VMs cleanly.
