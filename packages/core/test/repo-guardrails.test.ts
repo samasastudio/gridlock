@@ -554,4 +554,26 @@ describe("Repository Guardrails: RunStageSchema & Unused Slice Exports (Issue #2
       null
     );
   });
+
+  test("rejects exported runtime functions in packages/core/src/interfaces/ while allowing Zod schemas and private helpers (Issue #11 Slice 2 Retro)", () => {
+    const fnViolations = evaluateSourceFileLintRules(
+      "packages/core/src/interfaces/retention-models.ts",
+      'export function resolveBucket(uri?: string): string { return uri ?? "gs://a"; }\n'
+    );
+    assert.equal(fnViolations.length, 1);
+    assert.ok(fnViolations[0]?.includes("interfaces/ must only export Zod schemas"));
+
+    const arrowViolations = evaluateSourceFileLintRules(
+      "packages/core/src/interfaces/retention-models.ts",
+      'export const resolveBucket = (uri?: string): string => uri ?? "gs://a";\n'
+    );
+    assert.equal(arrowViolations.length, 1);
+    assert.ok(arrowViolations[0]?.includes("interfaces/ must only export Zod schemas"));
+
+    const validInterfaces = evaluateSourceFileLintRules(
+      "packages/core/src/interfaces/retention-models.ts",
+      'import { z } from "zod";\nfunction buildSchema() { return z.string(); }\nexport const BucketSchema = buildSchema();\n'
+    );
+    assert.deepEqual(validInterfaces, []);
+  });
 });

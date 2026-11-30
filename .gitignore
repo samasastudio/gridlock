@@ -8,3 +8,6 @@ dist/
 .agents/teamwork/
 *.code-workspace
 .scratch/
+.reviews/
+*-review.md
+architecture-review.html

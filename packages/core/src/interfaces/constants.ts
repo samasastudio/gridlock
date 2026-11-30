@@ -23,7 +23,7 @@ export const MAX_RECORDS_PER_RUN = 100;
 export const MAX_CONCURRENCY = 1;
 
 export const NAIVE_COST_PER_TOKEN_USD = 0.0000025;
-export const DEFAULT_GCP_PROJECT_ID = "gridlock-civic-atlas";
+export const DEFAULT_GCP_PROJECT_ID = "gen-lang-client-0450454349";
 export const REPAIR_AGENT_MODEL = "gemini-3.8-flash" as const;
 export const PAINTER_AGENT_MODEL = "gemini-3-pro-image" as const;
 export const UI_ORCHESTRATION_AGENT_MODEL = "gemini-3.8-flash" as const;
