@@ -1,13 +1,17 @@
 import { Buffer } from "node:buffer";
-import type {
-  DocumentReference,
-  Firestore,
-  Query,
+import {
+  Timestamp,
+  type DocumentReference,
+  type Firestore,
+  type Query,
 } from "@google-cloud/firestore";
+import type { Bucket } from "@google-cloud/storage";
 import {
   ConnectorConfigSchema,
+  RawCaptureSchema,
   type CANONICAL_EXEMPT_FIRESTORE_COLLECTIONS,
   type ConnectorConfig,
+  type RawCapture,
   type TTL_ENABLED_FIRESTORE_COLLECTIONS,
 } from "../interfaces/index.ts";
 
@@ -235,4 +239,109 @@ export function resolveConnectorDoc(
   return connectorId === initialConfig.connectorId
     ? structuredClone(initialConfig)
     : null;
+}
+
+export function wrapGcsBucketSdk(bucket: Bucket): GcsBucketLike {
+  return {
+    name: bucket.name,
+    file: (objectPath: string): GcsFileLike => {
+      const file = bucket.file(objectPath);
+      return {
+        save: (data, options) => file.save(data, options),
+        download: async () => {
+          const [buffer] = await file.download();
+          return [buffer];
+        },
+      };
+    },
+  };
+}
+
+function serializeExpiresAt(expiresAt: string | null): Timestamp | null {
+  if (expiresAt === null) {
+    return null;
+  }
+  const parsedMs = Date.parse(expiresAt);
+  if (!Number.isFinite(parsedMs)) {
+    throw new Error(`Invalid ISO-8601 expiresAt timestamp: "${expiresAt}"`);
+  }
+  return Timestamp.fromMillis(parsedMs);
+}
+
+function normalizeExpiresAt(value: unknown): unknown {
+  if (value === null || typeof value === "string") {
+    return value;
+  }
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? value : value.toISOString();
+  }
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    "toDate" in value &&
+    typeof (value as { toDate?: unknown }).toDate === "function"
+  ) {
+    const date = (value as { toDate: () => unknown }).toDate();
+    if (date instanceof Date && !Number.isNaN(date.getTime())) {
+      return date.toISOString();
+    }
+  }
+  return value;
+}
+
+export function withNormalizedExpiresAt(
+  data: Record<string, unknown> | undefined
+): Record<string, unknown> | undefined {
+  return data !== undefined
+    ? { ...data, expiresAt: normalizeExpiresAt(data.expiresAt) }
+    : undefined;
+}
+
+export function serializeTtlDoc<T extends { expiresAt: string | null }>(
+  doc: T
+): Record<string, unknown> {
+  return stripUndefinedFields({
+    ...doc,
+    expiresAt: serializeExpiresAt(doc.expiresAt),
+  });
+}
+
+export function parseRawCaptureDoc(
+  sha256: string,
+  data: Record<string, unknown> | undefined
+): RawCapture {
+  const parsed = RawCaptureSchema.parse(withNormalizedExpiresAt(data));
+  assertStoredIdentity("RawCapture", sha256, parsed.sha256);
+  return parsed;
+}
+
+export function parseGcsStorageUri(
+  storageUri: string,
+  expectedBucketName: string
+): string {
+  if (!storageUri.startsWith("gs://")) {
+    throw new Error(`Expected gs:// storageUri, got "${storageUri}"`);
+  }
+  const remainder = storageUri.slice("gs://".length);
+  const slashIndex = remainder.indexOf("/");
+  if (slashIndex <= 0) {
+    throw new Error(`GCS storageUri missing object path: "${storageUri}"`);
+  }
+  const bucketName = remainder.slice(0, slashIndex);
+  const objectPath = remainder.slice(slashIndex + 1);
+  if (bucketName !== expectedBucketName) {
+    throw new Error(
+      `GCS storageUri bucket "${bucketName}" does not match configured bucket "${expectedBucketName}"`
+    );
+  }
+  if (
+    objectPath.length === 0 ||
+    objectPath.startsWith("/") ||
+    objectPath
+      .split("/")
+      .some((segment) => segment === "" || segment === "." || segment === "..")
+  ) {
+    throw new Error(`Invalid GCS object path in storageUri: "${storageUri}"`);
+  }
+  return objectPath;
 }

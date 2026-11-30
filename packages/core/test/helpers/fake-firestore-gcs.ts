@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { Buffer } from "node:buffer";
 import type {
   FirestoreClientLike,
   FirestoreCollectionLike,
@@ -173,5 +174,52 @@ export function createStubGcsBucket(name = "gridlock-artifacts"): GcsBucketLike 
         throw new Error("Stub GCS bucket does not support download");
       },
     }),
+  };
+}
+
+export function createFakeGcsBucket(name = "gridlock-artifacts"): {
+  bucket: GcsBucketLike;
+  blobs: Map<string, { buffer: Buffer; contentType: string }>;
+  saveCount: () => number;
+  setNextDownloadError: (err: unknown) => void;
+} {
+  const blobs = new Map<string, { buffer: Buffer; contentType: string }>();
+  let saves = 0;
+  let nextDownloadError: unknown = null;
+
+  const bucket: GcsBucketLike = {
+    name,
+    file: (objectPath) => ({
+      save: async (data, options) => {
+        saves += 1;
+        blobs.set(objectPath, {
+          buffer: Buffer.from(data),
+          contentType: options.contentType,
+        });
+      },
+      download: async () => {
+        if (nextDownloadError !== null) {
+          const err = nextDownloadError;
+          nextDownloadError = null;
+          throw err;
+        }
+        const entry = blobs.get(objectPath);
+        if (!entry) {
+          throw Object.assign(new Error(`No such object: ${objectPath}`), {
+            code: 404,
+          });
+        }
+        return [Buffer.from(entry.buffer)];
+      },
+    }),
+  };
+
+  return {
+    bucket,
+    blobs,
+    saveCount: () => saves,
+    setNextDownloadError: (err) => {
+      nextDownloadError = err;
+    },
   };
 }
