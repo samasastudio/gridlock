@@ -3,18 +3,22 @@ import { Storage } from "@google-cloud/storage";
 import {
   ArtifactBucketUriSchema,
   ConnectorConfigSchema,
+  DEFAULT_EFFICIENCY_SCORECARD,
   DEFAULT_GCP_PROJECT_ID,
   DEFAULT_TDLR_CONNECTOR_CONFIG,
+  EfficiencyScorecardSchema,
   ObservationSchema,
   ProjectSchema,
   UnknownConnectorError,
   type ConnectorConfig,
   type ConnectorStatus,
+  type EfficiencyScorecard,
   type GridlockRepository,
   type Observation,
   type Project,
 } from "../interfaces/index.ts";
 import { createFirestoreGcsBlobMethods } from "./firestore-gcs-blobs.ts";
+import { createFirestoreGcsTransactionMethods } from "./firestore-gcs-transactions.ts";
 import {
   assertStoredIdentity,
   assertValidFirestoreDocId,
@@ -33,14 +37,9 @@ export interface FirestoreGcsRepositoryOptions {
   databaseId?: string;
   artifactBucketUri?: string;
   initialConfig?: ConnectorConfig;
+  initialScorecard?: EfficiencyScorecard;
   firestoreClient?: FirestoreClientLike;
   bucketClient?: GcsBucketLike;
-}
-
-function stubInSlice3a(methodName: string): () => Promise<never> {
-  return async () => {
-    throw new Error(`${methodName} is not wired in Slice 3a`);
-  };
 }
 
 export function createFirestoreGcsGridlockRepository(
@@ -52,6 +51,9 @@ export function createFirestoreGcsGridlockRepository(
   const bucketName = artifactBucketUri.slice("gs://".length);
   const initialConfig = ConnectorConfigSchema.parse(
     options.initialConfig ?? DEFAULT_TDLR_CONNECTOR_CONFIG
+  );
+  const initialScorecard = EfficiencyScorecardSchema.parse(
+    options.initialScorecard ?? DEFAULT_EFFICIENCY_SCORECARD
   );
 
   if (options.bucketClient && options.bucketClient.name !== bucketName) {
@@ -78,6 +80,12 @@ export function createFirestoreGcsGridlockRepository(
 
   return {
     ...createFirestoreGcsBlobMethods({ firestore, bucket, bucketName }),
+    ...createFirestoreGcsTransactionMethods({
+      firestore,
+      bucketName,
+      initialConfig,
+      initialScorecard,
+    }),
     async getActiveConnectorConfig(
       connectorId: string
     ): Promise<ConnectorConfig> {
@@ -197,11 +205,5 @@ export function createFirestoreGcsGridlockRepository(
         .get();
       return snap.docs.map((doc) => ProjectSchema.parse(doc.data()));
     },
-
-    recordRunRecord: stubInSlice3a("recordRunRecord"),
-    getEfficiencyScorecard: stubInSlice3a("getEfficiencyScorecard"),
-    listRunRecords: stubInSlice3a("listRunRecords"),
-    promoteConnectorConfig: stubInSlice3a("promoteConnectorConfig"),
-    listRepairChangelog: stubInSlice3a("listRepairChangelog"),
   };
 }
