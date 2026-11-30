@@ -26,13 +26,13 @@ gh api --paginate 'repos/samasastudio/gridlock/issues?state=open' \
 
 Gridlock is an **editorial civic publishing pipeline**, not a high-QPS platform. All core backend waves (`#2`–`#9`, `#17`, `#33`–`#37`) and two embeddable widgets (`<GridlockRepairChangelogWidget />` and `<GridlockTimelineWidget />`) are already merged on `main`. To ship a live public artifact quickly and retire external I/O risk:
 
-- **Pre-Wave 5 Prefactor ([`gridlock#81`](https://github.com/samasastudio/gridlock/issues/81) — Active Frontier)**:
+- **Pre-Wave 5 Prefactor ([`gridlock#81`](https://github.com/samasastudio/gridlock/issues/81) — Completed)**:
   - [x] [`#82`](https://github.com/samasastudio/gridlock/issues/82) — Glossary alignment, public routes, docs, widget exports, and `400`/`280`-line caps *(completed & closed)*.
   - [x] [`#83`](https://github.com/samasastudio/gridlock/issues/83) — Deepen persistence boundary for atomic transitions and bounded reads *(completed)*.
   - [x] [`#84`](https://github.com/samasastudio/gridlock/issues/84) — Collapse illustration encoder onto `sharp`, fold Scenario Branch wrapper, and unify HTTP guards *(completed)*.
   - [x] [`#85`](https://github.com/samasastudio/gridlock/issues/85) — Isolate widget theme tokens, deduplicate base CSS, and extract shared snapshot loading shell *(completed)*.
-- **In MVP (Wave 5 — Queued Behind `#81`)**:
-  - Execute the remaining **4-Step `#11` Live Smoke Spike** slices (`Slices 2–5`) and deploy the Cloud Run Service + daily/backfill Job + Firestore/GCS spine (`#11` is **no longer blocked by `#39`/`#40`**).
+- **In MVP (Wave 5 — Active Frontier)**:
+  - Execute the remaining **4-Step `#11` Live Smoke Spike** slices (`Slices 3–5`) and deploy the Cloud Run Service + daily/backfill Job + Firestore/GCS spine (`#11` is **no longer blocked by `#39`/`#40`**).
   - Mount the two already-built live widgets (`<GridlockTimelineWidget />` and `<GridlockRepairChangelogWidget />`) on `/work/gridlock` in `profile-site` with Firebase `/api/**` rewrites (`profile-site#1`).
   - Treat the Out-of-Band Repair Agent (`#5`) as an on-demand utility invoked only when a real `selector_anomaly` occurs, without adding extra automated retry infrastructure.
 - **Deferred to Post-MVP Fast-Follow (Wave 6)**:
@@ -223,25 +223,25 @@ flowchart TD
 
 ---
 
-### Pre-Wave 5 Prefactor — Glossary Alignment & Architecture Cleanup ([`gridlock#81`](https://github.com/samasastudio/gridlock/issues/81)) *(Active Frontier)*
+### Pre-Wave 5 Prefactor — Glossary Alignment & Architecture Cleanup ([`gridlock#81`](https://github.com/samasastudio/gridlock/issues/81)) *(Completed)*
 
 - [x] **[`gridlock#82`](https://github.com/samasastudio/gridlock/issues/82) — Align domain vocabulary, public routes, docs, and file-size caps** *(Closed via PRs `#90`–`#106`)*
-- [x] **[`gridlock#83`](https://github.com/samasastudio/gridlock/issues/83) — Deepen persistence boundary for atomic transitions and bounded reads** *(Completed — unlocks `#84`)*
-- [ ] **[`gridlock#84`](https://github.com/samasastudio/gridlock/issues/84) — Collapse illustration encoder onto `sharp`, fold Scenario Branch wrapper, and unify HTTP guards** *(Blocked by `#83`)*
-- [ ] **[`gridlock#85`](https://github.com/samasastudio/gridlock/issues/85) — Isolate widget theme tokens, deduplicate base CSS, and extract shared snapshot loading shell** *(Unblocked)*
+- [x] **[`gridlock#83`](https://github.com/samasastudio/gridlock/issues/83) — Deepen persistence boundary for atomic transitions and bounded reads** *(Completed)*
+- [x] **[`gridlock#84`](https://github.com/samasastudio/gridlock/issues/84) — Collapse illustration encoder onto `sharp`, fold Scenario Branch wrapper, and unify HTTP guards** *(Completed — PR `#115`)*
+- [x] **[`gridlock#85`](https://github.com/samasastudio/gridlock/issues/85) — Isolate widget theme tokens, deduplicate base CSS, and extract shared snapshot loading shell** *(Completed — PRs `#112`, `#114`)*
 
 ---
 
-### Wave 5 — Editorial MVP Launch: Live Smoke Spike, Cloud Run & `profile-site` Integration *(Queued Behind `#81`)*
+### Wave 5 — Editorial MVP Launch: Live Smoke Spike, Cloud Run & `profile-site` Integration *(Active Frontier)*
 
 - [ ] **[`gridlock#11`](https://github.com/samasastudio/gridlock/issues/11) — Live Smoke Spike, Cloud Run Job/Service, Firestore TTL & GCS Lifecycle Spine**
-  - **Blocked by**: [`#6`](https://github.com/samasastudio/gridlock/issues/6), [`#8`](https://github.com/samasastudio/gridlock/issues/8) ([`#35`](https://github.com/samasastudio/gridlock/issues/35)), [`#81`](https://github.com/samasastudio/gridlock/issues/81) (`#83`–`#85`) *(Slices 1a & 1b merged; Slices 2–5 queued behind `#81`)*
+  - **Blocked by**: [`#6`](https://github.com/samasastudio/gridlock/issues/6), [`#8`](https://github.com/samasastudio/gridlock/issues/8) ([`#35`](https://github.com/samasastudio/gridlock/issues/35)), [`#81`](https://github.com/samasastudio/gridlock/issues/81) (`#83`–`#85`) *(Slices 1a, 1b, 2a & 2b merged; Slices 3–5 queued)*
   - **Unlocks**: [`samasastudio/profile-site#1`](https://github.com/samasastudio/profile-site/issues/1)
   - **Stacked Vertical Slice Progress**:
     - [x] **Slice 1a (`feat/11-tdlr-live-gemini-client`)**: Live TDLR discovery + filing ingestion smoke check via plain `fetch` (Smoke Step 1) and concrete `@google/genai` (`>= 3.2.0`, `v1` GA Interactions API) `GeminiInteractionsClient` adapter.
     - [x] **Slice 1b (`feat/11-sharp-image-encoder`)**: Concrete `sharp` WebP `PainterImageEncoder` adapter, font-independent crimson/ivory speculative branch top-banner + XMP `dc:rights` metadata, and opt-in `LIVE_GEMINI_TEST=1` Smoke Step 2 harness.
-    - [x] **Slice 2a (`feat/11-retention-rules-indexes`)**: Declarative `firebase.json`, deny-all `firestore.rules`, `firestore.indexes.json` (composite indexes + 90-day TTL on `raw_captures.expiresAt` and `generated_illustrations.expiresAt` for ephemeral branches only; canonical `expiresAt: null` exempt), `infra/gcs-lifecycle.json` (`quarantine/` + `branches/ephemeral/`), and retention config validator.
-    - [x] **Slice 2b (`feat/11-retention-rules-bucket-uri`)**: `GcsBucketUriSchema`, `ArtifactBucketUriSchema`, and configurable `artifactBucketUri` threading across TDLR ingest/discovery, Stateful Painter Agent, and `createGridlockHttpServer` / `handleGridlockHttpRequest`.
+    - [x] **Slice 2a (`feat/11-retention-rules-indexes`, `#117`)**: Declarative `firebase.json`, deny-all `firestore.rules`, `firestore.indexes.json` (composite indexes + 90-day TTL on `raw_captures.expiresAt` and `generated_illustrations.expiresAt` for ephemeral branches only; canonical `expiresAt: null` exempt), `infra/gcs-lifecycle.json` (`quarantine/` + `branches/ephemeral/`), and retention config validator.
+    - [x] **Slice 2b (`feat/11-retention-rules-bucket-uri`, `#118`)**: `GcsBucketUriSchema`, `ArtifactBucketUriSchema`, and configurable `artifactBucketUri` threading across TDLR ingest/discovery, Stateful Painter Agent, and `createGridlockHttpServer` / `handleGridlockHttpRequest`.
     - [ ] **Slices 3–5 (Queued Next)**: GCP project provisioning & `@google-cloud/firestore` & `@google-cloud/storage` repository adapter + Smoke Step 3 (`Slice 3`) → Cloud Run `GET /healthz` & `node:24-slim` `Dockerfile` + Smoke Step 4 (`Slice 4`) → scheduled sweep-and-paint job & `infra/deploy-gcp.sh` (`Slice 5`).
   - **4-Step Live Smoke Spike (run first to retire external I/O risk)**:
     1. **Live TDLR Fetch Check** *(Verified via plain `fetch` under `LIVE_ACCESS_TEST=1` — zero Playwright/Chromium needed)*: Verify single-filing ingestion and `POST /TABS/Search/SearchProjects` discovery against live `tdlr.texas.gov` using existing `defaultPageLoader` / `defaultSearchLoader` (`fetch`).
@@ -249,7 +249,7 @@ flowchart TD
     3. **Editorial-Scale Firestore & GCS Adapter**: Implement `GridlockRepository` on `@google-cloud/firestore` and `@google-cloud/storage` with bounded `listRunRecords({ limit: 50 })` and transactional `EfficiencyScorecard` updates; round-trip 1 `Project` + `Observation`, 1 `.gz` `RawCapture`, 1 `.webp` `GeneratedIllustration`, and 1 `RunRecord`.
     4. **Minimal HTTP Boot & `/healthz`**: Add `GET /healthz` to `http-server.ts`, containerize `packages/core` for Cloud Run Service + daily weekday Cloud Run Job (`0 14 * * 1-5` UTC + `--backfill`), and codify 90-day Firestore TTL on unreferenced `raw_captures` plus GCS lifecycle rules on `/quarantine/` and `/branches/ephemeral/`.
   - **Testing Validation Gate**:
-    - [ ] **Happy Path**: Container image builds and boots both the Cloud Run Job entrypoint and Cloud Run Service `/healthz`; live TDLR fetch, Gemini Frame Timeline synthesis, and Firestore/GCS round-trips succeed; Firestore TTL and GCS lifecycle configs target only unreferenced `raw_captures.expiresAt`, `/quarantine/`, and `/branches/ephemeral/`.
+    - [ ] **Happy Path**: Container image builds and boots both the Cloud Run Job entrypoint and Cloud Run Service `/healthz`; live TDLR fetch, Gemini Frame Timeline synthesis, and Firestore/GCS round-trips succeed; Firestore TTL and GCS lifecycle configs target only unreferenced `raw_captures.expiresAt`, ephemeral `generated_illustrations.expiresAt`, `/quarantine/`, and `/branches/ephemeral/`.
     - [ ] **Sad Path**: Container entrypoint fails fast with explicit diagnostic errors when required GCP/Gemini environment variables are missing; automated config checks verify that canonical collections (`projects`, `observations`, `repair_changelog`, `efficiency_scorecard`, `run_records`) and milestone-referenced `raw_captures` (`expiresAt: null`) are exempt from 90-day deletion.
 
 - [ ] **[`profile-site#1`](https://github.com/samasastudio/profile-site/issues/1) — Embed Live Gridlock Widgets in `/work/gridlock`** (`~300 LOC`, in `samasastudio/profile-site`)
