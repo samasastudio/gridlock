@@ -35,3 +35,28 @@ export const GcsBucketUriSchema = z
   );
 
 export type GcsBucketUri = z.infer<typeof GcsBucketUriSchema>;
+
+export const GcpProjectIdSchema = z
+  .string()
+  .trim()
+  .regex(
+    /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/,
+    "Expected valid Google Cloud project ID (6-30 lowercase letters, digits, or hyphens)"
+  );
+
+export type GcpProjectId = z.infer<typeof GcpProjectIdSchema>;
+
+export const HttpUrlSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/\/+$/, ""))
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === "http:" || url.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "Expected a valid http:// or https:// URL");
+
+export type HttpUrl = z.infer<typeof HttpUrlSchema>;

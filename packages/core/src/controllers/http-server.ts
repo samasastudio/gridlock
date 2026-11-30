@@ -6,13 +6,14 @@ import {
 } from "node:http";
 import {
   ArtifactBucketUriSchema,
+  HealthzResponseSchema,
   type GeminiInteractionsClient,
   type GridlockRepository,
   type PainterImageEncoder,
   type RunSpanSink,
 } from "../interfaces/index.ts";
 import type { TimelineBranchSlotTracker } from "../use-cases/timeline-branch-slots.ts";
-import { CORS_HEADERS, sendJson } from "./http-utils.ts";
+import { CORS_HEADERS, sendJson, sendMethodNotAllowed } from "./http-utils.ts";
 import { handlePostInvestigatePlan } from "./investigate-controller.ts";
 import {
   handleGetFrameTimeline,
@@ -79,6 +80,24 @@ export async function handleGridlockHttpRequest(
   }
 
   const { pathname } = parsedUrl;
+
+  if (pathname === "/healthz") {
+    if (req.method !== "GET") {
+      sendMethodNotAllowed(res, "GET", "Only GET is supported on /healthz");
+      return;
+    }
+    const timestamp = (resolvedDeps.now ? resolvedDeps.now() : new Date()).toISOString();
+    sendJson(
+      res,
+      200,
+      HealthzResponseSchema.parse({
+        status: "ok",
+        service: "gridlock-core",
+        timestamp,
+      })
+    );
+    return;
+  }
 
   if (pathname === "/api/efficiency/scorecard") {
     await handleGetEfficiencyScorecard(req, res, parsedUrl, resolvedDeps);

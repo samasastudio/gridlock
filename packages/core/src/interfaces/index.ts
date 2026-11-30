@@ -1,10 +1,14 @@
 export {
+  GcpProjectIdSchema,
   GcsBucketUriSchema,
+  HttpUrlSchema,
   IsoCalendarDateSchema,
   PositiveIntegerStringSchema,
   Sha256HashSchema,
   TdlrProjectNumberSchema,
+  type GcpProjectId,
   type GcsBucketUri,
+  type HttpUrl,
   type IsoCalendarDate,
   type Sha256Hash,
   type TdlrProjectNumber,
@@ -157,6 +161,16 @@ export {
   type RetentionConfigValidationResult,
   type RetentionSpineConfigInput,
 } from "./retention-models.ts";
+
+export {
+  CloudRunRuntimeEnvSchema,
+  HealthzResponseSchema,
+  RuntimeEnvError,
+  RuntimeEnvModeSchema,
+  type CloudRunRuntimeEnv,
+  type HealthzResponse,
+  type RuntimeEnvMode,
+} from "./runtime-models.ts";
 
 export {
   ARTIFACT_BUCKET_URI,
