@@ -29,6 +29,8 @@
     "test:live:service": "LIVE_CLOUD_RUN_TEST=1 node --env-file-if-exists=.env.local --import ./scripts/tsx-loader.mjs --test packages/core/test/cloud-run-service.test.ts",
     "prestart:service": "bash ./scripts/ensure-ext4-deps.sh && node ./node_modules/typescript/bin/tsc -b",
     "start:service": "node ./scripts/start-cloud-run-service.mjs",
+    "prerun:job": "bash ./scripts/ensure-ext4-deps.sh && node ./node_modules/typescript/bin/tsc -b",
+    "run:job": "node ./scripts/run-cloud-run-job.mjs",
     "preverify": "bash ./scripts/ensure-ext4-deps.sh",
     "verify": "node ./scripts/lint-checks.mjs && node --import ./scripts/tsx-loader.mjs --test --test-concurrency=4 'packages/core/test/*.test.ts' 'packages/widgets/test/*.test.ts' 'packages/widgets/test/*.test.tsx' && node --import ./scripts/tsx-loader.mjs ./scripts/widget-workbench.mjs --smoke-check",
     "prepreview:widgets": "bash ./scripts/ensure-ext4-deps.sh",
