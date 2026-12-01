@@ -71,7 +71,12 @@ describe("Cloud Run Job Entrypoint & Idempotent GCP Deploy Script (Issue #11 Sli
 
     assert.match(script, /^set -euo pipefail$/m);
     assert.match(script, /^export CLOUDSDK_CORE_DISABLE_PROMPTS=1$/m);
-    assert.match(script, /npx --yes firebase-tools deploy --only firestore/);
+    assert.match(script, /serviceusage\.googleapis\.com/);
+    assert.match(script, /firebaserules\.googleapis\.com/);
+    assert.match(
+      script,
+      /env npm_config_bin_links=true npx --yes firebase-tools deploy --only firestore/
+    );
     assert.match(script, /ERROR: firebase CLI \(or npx\) is required/);
     assert.equal(/echo[^\n]*\$GEMINI_API_KEY/.test(script), false);
     assert.equal(/echo[^\n]*\$\{GEMINI_API_KEY\}/.test(script), false);

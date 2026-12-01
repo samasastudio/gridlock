@@ -62,6 +62,8 @@ run_cmd gcloud services enable \
   cloudscheduler.googleapis.com \
   secretmanager.googleapis.com \
   firestore.googleapis.com \
+  firebaserules.googleapis.com \
+  serviceusage.googleapis.com \
   storage.googleapis.com \
   logging.googleapis.com \
   --project="$GCP_PROJECT_ID" \
@@ -128,7 +130,7 @@ if [[ "$SKIP_FIRESTORE_DEPLOY" -eq 1 ]]; then
 elif [[ "$DRY_RUN" -eq 1 ]] || command -v firebase >/dev/null 2>&1; then
   run_cmd firebase deploy --only firestore --project "$GCP_PROJECT_ID" --non-interactive
 elif command -v npx >/dev/null 2>&1; then
-  run_cmd npx --yes firebase-tools deploy --only firestore --project "$GCP_PROJECT_ID" --non-interactive
+  run_cmd env npm_config_bin_links=true npx --yes firebase-tools deploy --only firestore --project "$GCP_PROJECT_ID" --non-interactive
 else
   echo "ERROR: firebase CLI (or npx) is required to deploy firestore.rules and firestore.indexes.json (install firebase-tools or pass --skip-firestore-deploy if already applied)." >&2
   exit 1
