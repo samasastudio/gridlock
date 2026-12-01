@@ -1,7 +1,8 @@
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createServer as createNetServer, type AddressInfo } from "node:net";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -16,8 +17,8 @@ import {
   createInMemoryGridlockRepository,
   parseCloudRunRuntimeEnv,
 } from "../src/index.ts";
-import { REPO_ROOT, ensureCoreDistBuilt } from "./helpers/core-dist.ts";
 
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const LIVE_CLOUD_RUN_TEST_ENABLED = process.env.LIVE_CLOUD_RUN_TEST === "1";
 
 async function allocateFreePort(): Promise<number> {
@@ -76,6 +77,19 @@ describe("Cloud Run Service /healthz, Runtime Env & Container (Issue #11 Slice 4
       const postRes = await fetch(`${baseUrl}/healthz`, { method: "POST" });
       assert.equal(postRes.status, 405);
       assert.equal(postRes.headers.get("allow"), "GET");
+
+      const apiHealthRes = await fetch(`${baseUrl}/api/health`);
+      assert.equal(apiHealthRes.status, 200);
+      const apiHealthBody = HealthzResponseSchema.parse(
+        (await apiHealthRes.json()) as unknown
+      );
+      assert.deepEqual(apiHealthBody, body);
+
+      const postApiHealthRes = await fetch(`${baseUrl}/api/health`, {
+        method: "POST",
+      });
+      assert.equal(postApiHealthRes.status, 405);
+      assert.equal(postApiHealthRes.headers.get("allow"), "GET");
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
@@ -161,7 +175,6 @@ describe("Cloud Run Service /healthz, Runtime Env & Container (Issue #11 Slice 4
   });
 
   test("Sad Path: scripts/start-cloud-run-service.mjs exits non-zero with explicit diagnostics when env vars are missing", () => {
-    ensureCoreDistBuilt();
     const result = spawnSync(
       process.execPath,
       [join(REPO_ROOT, "scripts", "start-cloud-run-service.mjs")],
@@ -203,7 +216,6 @@ describe("Cloud Run Service /healthz, Runtime Env & Container (Issue #11 Slice 4
     "Live Smoke Step 4 (opt-in LIVE_CLOUD_RUN_TEST=1): boots start-cloud-run-service.mjs against live GCP and serves /healthz + /api/* cleanly",
     { skip: !LIVE_CLOUD_RUN_TEST_ENABLED },
     async () => {
-      ensureCoreDistBuilt();
       const apiKey = process.env.GEMINI_API_KEY?.trim() ?? "";
       assert.ok(apiKey.length > 0, "LIVE_CLOUD_RUN_TEST=1 requires GEMINI_API_KEY");
       const port = await allocateFreePort();

@@ -77,6 +77,9 @@ ensure_sa() {
       --display-name="$display_name" \
       --project="$GCP_PROJECT_ID" \
       --quiet
+    if [[ "$DRY_RUN" -eq 0 ]]; then
+      sleep 10
+    fi
   fi
 }
 
@@ -124,8 +127,10 @@ if [[ "$SKIP_FIRESTORE_DEPLOY" -eq 1 ]]; then
   echo "Skipping firestore.rules and firestore.indexes.json deployment (--skip-firestore-deploy)."
 elif [[ "$DRY_RUN" -eq 1 ]] || command -v firebase >/dev/null 2>&1; then
   run_cmd firebase deploy --only firestore --project "$GCP_PROJECT_ID" --non-interactive
+elif command -v npx >/dev/null 2>&1; then
+  run_cmd npx --yes firebase-tools deploy --only firestore --project "$GCP_PROJECT_ID" --non-interactive
 else
-  echo "ERROR: firebase CLI is required to deploy firestore.rules and firestore.indexes.json (install firebase-tools or pass --skip-firestore-deploy if already applied)." >&2
+  echo "ERROR: firebase CLI (or npx) is required to deploy firestore.rules and firestore.indexes.json (install firebase-tools or pass --skip-firestore-deploy if already applied)." >&2
   exit 1
 fi
 
