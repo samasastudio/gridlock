@@ -19,8 +19,6 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    env:
-      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -28,8 +26,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "24"
-          registry-url: "https://npm.pkg.github.com"
-          scope: "@samasastudio"
       - name: Configure private Motion+ registry auth
         env:
           MOTION_PLUS_TOKEN: ${{ secrets.MOTION_PLUS_TOKEN }}
@@ -47,13 +43,16 @@ jobs:
               echo "::error::Invalid MOTION_PLUS_TOKEN format: set the raw Motion+ registry token from https://motion.dev/dashboard/tokens (no URL, prefix, quotes, or whitespace)."
               exit 1
             fi
-            printf "//api.motion.dev/npm/:_authToken=%s\n" "$CLEAN_TOKEN" >> "${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}"
+            printf "//api.motion.dev/npm/:_authToken=%s\n" "$CLEAN_TOKEN" >> "$HOME/.npmrc"
           fi
       - run: npm install
       - run: npm run verify
       - run: npm run build:widgets
       - name: Publish @samasastudio/gridlock-widgets to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          printf "//npm.pkg.github.com/:_authToken=%s\n" "$NODE_AUTH_TOKEN" >> "$HOME/.npmrc"
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             npm publish --workspace=@samasastudio/gridlock-widgets --dry-run
           else
