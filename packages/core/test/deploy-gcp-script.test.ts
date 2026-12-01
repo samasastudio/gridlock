@@ -1,13 +1,14 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { REPO_ROOT, ensureCoreDistBuilt } from "./helpers/core-dist.ts";
+
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 describe("Cloud Run Job Entrypoint & Idempotent GCP Deploy Script (Issue #11 Slice 5b)", () => {
   test("Sad Path: scripts/run-cloud-run-job.mjs fails fast on missing env vars and is copied into Dockerfile", () => {
-    ensureCoreDistBuilt();
     const proc = spawnSync(
       process.execPath,
       [join(REPO_ROOT, "scripts", "run-cloud-run-job.mjs")],
@@ -65,12 +66,13 @@ describe("Cloud Run Job Entrypoint & Idempotent GCP Deploy Script (Issue #11 Sli
     assert.equal(/firebase deploy --only firestore/.test(skippedFirestore.stdout), false);
   });
 
-  test("Safety Invariants: infra/deploy-gcp.sh enforces strict bash mode, non-interactive gcloud, fail-closed firebase check, and never echoes GEMINI_API_KEY", () => {
+  test("Safety Invariants: infra/deploy-gcp.sh enforces strict bash mode, non-interactive gcloud, fail-closed firebase/npx check, and never echoes GEMINI_API_KEY", () => {
     const script = readFileSync(join(REPO_ROOT, "infra", "deploy-gcp.sh"), "utf-8");
 
     assert.match(script, /^set -euo pipefail$/m);
     assert.match(script, /^export CLOUDSDK_CORE_DISABLE_PROMPTS=1$/m);
-    assert.match(script, /ERROR: firebase CLI is required/);
+    assert.match(script, /npx --yes firebase-tools deploy --only firestore/);
+    assert.match(script, /ERROR: firebase CLI \(or npx\) is required/);
     assert.equal(/echo[^\n]*\$GEMINI_API_KEY/.test(script), false);
     assert.equal(/echo[^\n]*\$\{GEMINI_API_KEY\}/.test(script), false);
     assert.match(script, /gcloud secrets versions add/);

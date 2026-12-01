@@ -81,9 +81,9 @@ export async function handleGridlockHttpRequest(
 
   const { pathname } = parsedUrl;
 
-  if (pathname === "/healthz") {
+  if (pathname === "/healthz" || pathname === "/api/health") {
     if (req.method !== "GET") {
-      sendMethodNotAllowed(res, "GET", "Only GET is supported on /healthz");
+      sendMethodNotAllowed(res, "GET", `Only GET is supported on ${pathname}`);
       return;
     }
     const timestamp = (resolvedDeps.now ? resolvedDeps.now() : new Date()).toISOString();

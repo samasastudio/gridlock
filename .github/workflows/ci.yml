@@ -42,3 +42,32 @@ jobs:
           PR_HEAD_REF: ${{ github.event.pull_request.head.sha }}
         run: npm run check:pr-size
       - run: npm run verify
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build production node:24-slim container
+        run: docker build -t gridlock-core:ci .
+      - name: Verify fail-fast non-root boot for service and job entrypoints
+        run: |
+          check_fail_fast() {
+            local label="$1"
+            shift
+            set +e
+            output=$("$@" 2>&1)
+            status=$?
+            set -e
+            if [ "$status" -ne 1 ]; then
+              echo "::error::${label} expected exit 1 on missing env, got ${status}: ${output}"
+              exit 1
+            fi
+            for key in GCP_PROJECT_ID GRIDLOCK_ARTIFACT_BUCKET_URI GEMINI_API_KEY; do
+              if ! printf '%s' "$output" | grep -q "$key"; then
+                echo "::error::${label} stderr missing ${key}: ${output}"
+                exit 1
+              fi
+            done
+          }
+          check_fail_fast "service" docker run --rm gridlock-core:ci
+          check_fail_fast "job" docker run --rm --entrypoint node gridlock-core:ci scripts/run-cloud-run-job.mjs
