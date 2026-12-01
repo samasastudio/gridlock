@@ -254,7 +254,7 @@ flowchart TD
 
 - [ ] **[`profile-site#1`](https://github.com/samasastudio/profile-site/issues/1) — Embed Live Gridlock Widgets in `/work/gridlock`** (`~300 LOC`, in `samasastudio/profile-site`)
   - **Blocked by**: [`samasastudio/gridlock#11`](https://github.com/samasastudio/gridlock/issues/11)
-  - **Delivers**: Publishes/packs compiled `dist/` exports from `@samasastudio/gridlock-widgets`, fixes the cross-theme nested surface token bug in `packages/widgets/src/dossier-styles.ts` (`--card`, `--muted-foreground`, `--border`), configures Firebase Hosting `/api/**` rewrites, and mounts the two MVP widgets (`<GridlockTimelineWidget />` and `<GridlockRepairChangelogWidget />`) on `/work/gridlock`.
+  - **Delivers**: Publishes self-contained compiled `dist/` exports from `@samasastudio/gridlock-widgets` to GitHub Packages (the cross-theme nested surface token fix was completed in `#85`), configures Firebase Hosting `/api/**` rewrites, and mounts the two MVP widgets (`<GridlockTimelineWidget />` and `<GridlockRepairChangelogWidget />`) on `/work/gridlock`.
   - **Testing Validation Gate**:
     - [ ] **Happy Path**: `profile-site` builds and renders `<GridlockTimelineWidget />` and `<GridlockRepairChangelogWidget />` in `/work/gridlock` with full diurnal/nocturnal CSS custom property inheritance (`--paper`, `--ink`) and working `/api/**` rewrites.
     - [ ] **Sad Path**: When `/api/**` endpoints are offline, slow, or return `500`, each widget degrades gracefully inside its own skeleton/error boundary without breaking `profile-site` routing or page layout.
