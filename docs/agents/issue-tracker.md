@@ -67,6 +67,7 @@ Issues, specs, and pull requests for `samasastudio/gridlock` live on GitHub.
   - Sub-issue: `gh api --method POST repos/samasastudio/gridlock/issues/<parent>/sub_issues -F sub_issue_id=<child-db-id>`
   - Add blocker (`<db-id>` via `gh api repos/samasastudio/gridlock/issues/<n> --jq .id`): `gh api --method POST repos/samasastudio/gridlock/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`
   - Remove stale blocker (keep synced whenever `ROADMAP.md` wave dependencies change so `blocked_by == 0` stays accurate): `gh api --method DELETE repos/samasastudio/gridlock/issues/<child>/dependencies/blocked_by/<blocker-db-id>`
+  - Cross-repo & Mermaid sync: when reprioritizing waves or renaming public exports, update both `ROADMAP.md` Mermaid edges and any downstream cross-repo issues (such as `samasastudio/profile-site`).
 - **Apply / remove labels (use REST; `gh issue edit` hits Classic Projects GraphQL errors on `gh` 2.46)**:
   - Add: `gh api repos/samasastudio/gridlock/issues/<number>/labels -X POST -f 'labels[]=<label>'`
   - Remove: `gh api repos/samasastudio/gridlock/issues/<number>/labels/<label> -X DELETE`
