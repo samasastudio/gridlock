@@ -28,7 +28,7 @@ Gridlock is an **editorial civic publishing pipeline**, not a high-QPS platform.
 
 - **In MVP (Wave 5)**:
   - **Done (`#11` closed)**: Executed the **4-Step `#11` Live Smoke Spike** and deployed the `gridlock-api` Cloud Run Service, `gridlock-tdlr-sweep` daily/backfill Cloud Run Job (`0 14 * * 1-5` UTC), and Firestore/GCS spine on `gen-lang-client-0450454349`.
-  - **Remaining (`profile-site#1`)**: Mount the two already-built live widgets (`<GridlockTimelineWidget />` and `<GridlockRepairChangelogWidget />`) on `/work/gridlock` in `profile-site` with Firebase Hosting `/api/**` rewrites targeting `gridlock-api`.
+  - **Done (`profile-site#1` closed)**: Published `@samasastudio/gridlock-widgets@0.1.0` to GitHub Packages and mounted `<GridlockTimelineWidget />` and `<GridlockRepairChangelogWidget />` on `/work/gridlock` in `profile-site` with Firebase Hosting `/api/**` rewrites targeting `gridlock-api` (live at `https://gen-lang-client-0450454349.web.app/work/gridlock`).
   - Treat the Out-of-Band Repair Agent (`#5`) as an on-demand utility invoked only when a real `selector_anomaly` occurs, without adding extra automated retry infrastructure.
 - **Deferred to Post-MVP Fast-Follow (Wave 6)**:
   - `#39` (Visual & Health Workspace Layout Cards + Error Boundary) and `#40` (`<GridlockConsoleWidget />` Generative UI Workspace).
@@ -226,7 +226,7 @@ flowchart TD
 
 ---
 
-### Wave 5 — Editorial MVP Launch: Live Smoke Spike, Cloud Run & `profile-site` Integration *(Active Frontier)*
+### Wave 5 — Editorial MVP Launch: Live Smoke Spike, Cloud Run & `profile-site` Integration *(Completed)*
 
 - [x] **[`gridlock#11`](https://github.com/samasastudio/gridlock/issues/11) — Live Smoke Spike, Cloud Run Job/Service, Firestore TTL & GCS Lifecycle Spine**
   - **Blocked by**: [`#6`](https://github.com/samasastudio/gridlock/issues/6), [`#8`](https://github.com/samasastudio/gridlock/issues/8) ([`#35`](https://github.com/samasastudio/gridlock/issues/35)), [`#81`](https://github.com/samasastudio/gridlock/issues/81) (`#83`–`#85`) *(Completed — deployed live on `gen-lang-client-0450454349` in `us-central1` at `https://gridlock-api-690011344483.us-central1.run.app`, Cloud Scheduler `0 14 * * 1-5` UTC enabled, and initial `--backfill` execution `gridlock-tdlr-sweep-w4j57` seeded 100 filings + 4 chained chronological era illustrations)*
@@ -252,12 +252,12 @@ flowchart TD
     - [x] **Happy Path**: Container image builds and boots both the Cloud Run Job entrypoint and Cloud Run Service health endpoints (`/healthz` locally, `/api/health` publicly via Cloud Run / Firebase rewrites; *verified live via Cloud Build, `gridlock-api-00002-tk5`, and `--backfill` execution `gridlock-tdlr-sweep-w4j57`*); live TDLR fetch, Gemini Frame Timeline synthesis, and Firestore/GCS round-trips succeed; Firestore TTL and GCS lifecycle configs target only unreferenced `raw_captures.expiresAt`, ephemeral `generated_illustrations.expiresAt`, `/quarantine/`, and `/branches/ephemeral/`.
     - [x] **Sad Path**: Container entrypoint fails fast with explicit diagnostic errors when required GCP/Gemini environment variables are missing; automated config checks verify that canonical collections (`projects`, `observations`, `repair_changelog`, `efficiency_scorecard`, `run_records`) and milestone-referenced `raw_captures` (`expiresAt: null`) are exempt from 90-day deletion.
 
-- [ ] **[`profile-site#1`](https://github.com/samasastudio/profile-site/issues/1) — Embed Live Gridlock Widgets in `/work/gridlock`** (`~300 LOC`, in `samasastudio/profile-site`)
+- [x] **[`profile-site#1`](https://github.com/samasastudio/profile-site/issues/1) — Embed Live Gridlock Widgets in `/work/gridlock`** (`~300 LOC`, in `samasastudio/profile-site`; *merged via `profile-site#2` and live at `https://gen-lang-client-0450454349.web.app/work/gridlock`*)
   - **Blocked by**: [`samasastudio/gridlock#11`](https://github.com/samasastudio/gridlock/issues/11)
   - **Delivers**: Publishes self-contained compiled `dist/` exports from `@samasastudio/gridlock-widgets` to GitHub Packages (the cross-theme nested surface token fix was completed in `#85`), configures Firebase Hosting `/api/**` rewrites, and mounts the two MVP widgets (`<GridlockTimelineWidget />` and `<GridlockRepairChangelogWidget />`) on `/work/gridlock`.
   - **Testing Validation Gate**:
-    - [ ] **Happy Path**: `profile-site` builds and renders `<GridlockTimelineWidget />` and `<GridlockRepairChangelogWidget />` in `/work/gridlock` with full diurnal/nocturnal CSS custom property inheritance (`--paper`, `--ink`) and working `/api/**` rewrites.
-    - [ ] **Sad Path**: When `/api/**` endpoints are offline, slow, or return `500`, each widget degrades gracefully inside its own skeleton/error boundary without breaking `profile-site` routing or page layout.
+    - [x] **Happy Path**: `profile-site` builds and renders `<GridlockTimelineWidget />` and `<GridlockRepairChangelogWidget />` in `/work/gridlock` with full diurnal/nocturnal CSS custom property inheritance (`--paper`, `--ink`) and working `/api/**` rewrites.
+    - [x] **Sad Path**: When `/api/**` endpoints are offline, slow, or return `500`, each widget degrades gracefully inside its own skeleton/error boundary without breaking `profile-site` routing or page layout.
 
 ---
 
