@@ -52,7 +52,14 @@ export async function handleGetRepairChangelog(
   }
 
   if (result.format === "md") {
-    sendMarkdown(res, 200, result.markdown);
+    const slug = (connector_id ?? "")
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    const filename = slug
+      ? `gridlock-repair-changelog-${slug}.md`
+      : "gridlock-repair-changelog.md";
+    sendMarkdown(res, 200, result.markdown, filename);
     return;
   }
   sendJson(res, 200, result.changelog);

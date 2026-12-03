@@ -22,9 +22,25 @@ export function sendJson(
   res.end(body);
 }
 
-export function sendMarkdown(res: ServerResponse, statusCode: number, markdown: string): void {
+function sanitizeAttachmentFilename(filename?: string): string {
+  const base = (filename ?? "")
+    .replace(/[\r\n"\\/]+/g, "-")
+    .replace(/[^a-zA-Z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (!base) return "gridlock-repair-changelog.md";
+  return base.endsWith(".md") ? base : `${base}.md`;
+}
+
+export function sendMarkdown(
+  res: ServerResponse,
+  statusCode: number,
+  markdown: string,
+  filename?: string
+): void {
+  const safeFilename = sanitizeAttachmentFilename(filename);
   res.writeHead(statusCode, {
     "content-type": "text/markdown; charset=utf-8",
+    "content-disposition": `attachment; filename="${safeFilename}"`,
     ...CORS_HEADERS,
     "cache-control": "no-store",
   });

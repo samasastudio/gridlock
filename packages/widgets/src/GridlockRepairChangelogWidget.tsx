@@ -45,6 +45,14 @@ interface RepairChangelogSnapshotData {
   efficiencyScorecard: EfficiencyScorecard;
 }
 
+function buildMarkdownDownloadFilename(connectorId: string): string {
+  const slug = connectorId
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug ? `gridlock-repair-changelog-${slug}.md` : "gridlock-repair-changelog.md";
+}
+
 function LoadedDossierContent(props: {
   baseId: string;
   changelog: RepairChangelogResponse;
@@ -66,6 +74,7 @@ function LoadedDossierContent(props: {
           format: "md",
         })
       : undefined;
+  const markdownFilename = buildMarkdownDownloadFilename(query?.connectorId ?? changelog.connectorId);
 
   const handleSelectInteraction = (interactionId: string) => {
     const matching = changelog.entries.find((entry) => entry.interactionId === interactionId);
@@ -79,7 +88,13 @@ function LoadedDossierContent(props: {
         <div className="gridlock-header-controls">
           <ConnectorStatusBadge connectorStatus={changelog.connectorStatus} activeVersion={changelog.activeVersion} />
           {markdownHref ? (
-            <a className="gridlock-md-link" href={markdownHref}>
+            <a
+              className="gridlock-md-link"
+              href={markdownHref}
+              download={markdownFilename}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <span>Export Field Notes (.md)</span>
               {EXPORT_ARROW_ICON}
             </a>
@@ -101,6 +116,7 @@ function LoadedDossierContent(props: {
         baseId={baseId}
         changelog={changelog}
         activeEntry={activeEntry}
+        agenticRunsCount={efficiencyScorecard.agenticRunsCount}
         onSelectEntry={setSelectedEntryId}
       />
     </>

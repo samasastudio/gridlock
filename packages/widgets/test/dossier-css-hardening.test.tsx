@@ -211,11 +211,27 @@ describe("Atlas Dossier CSS Hardening, Contrast & Hit Targets (Ticket #138)", ()
     );
     assert.match(
       repairCss,
-      /@media\s*\(pointer:\s*coarse\)\s*\{[\s\S]*\.gridlock-version-tab[\s\S]*min-block-size:\s*2\.75rem;\s*min-inline-size:\s*2\.75rem;/
+      /:where\(\.gridlock-chart-marker\)\s*\{[^}]*min-inline-size:\s*1\.5rem;\s*min-block-size:\s*1\.5rem;/
+    );
+    assert.match(
+      repairCss,
+      /@media\s*\(pointer:\s*coarse\)\s*\{[\s\S]*\.gridlock-version-tab,\s*\.gridlock-chart-marker[\s\S]*min-block-size:\s*2\.75rem;\s*min-inline-size:\s*2\.75rem;/
     );
     assert.match(
       repairCss,
       /:where\(\.gridlock-version-tab\)\s*\{[^}]*min-block-size:\s*2\.35rem;\s*min-inline-size:\s*1\.5rem;/
     );
+
+    assert.equal(Array.from(repairHtml.matchAll(/<rect[^>]*role="button"/g)).length, 0);
+    const markerButtons = Array.from(
+      repairHtml.matchAll(/<button[^>]*class="gridlock-chart-marker"[^>]*>/g),
+      (m) => m[0]
+    );
+    assert.equal(markerButtons.length, 2);
+    for (const buttonTag of markerButtons) {
+      assert.match(buttonTag, /type="button"/);
+      assert.match(buttonTag, /aria-pressed="(?:true|false)"/);
+      assert.match(buttonTag, /style="left:[0-9.]+%;top:[0-9.]+%"/);
+    }
   });
 });
