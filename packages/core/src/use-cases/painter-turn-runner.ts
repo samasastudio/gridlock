@@ -199,7 +199,7 @@ export async function requestChainedOrFallbackPainterInteraction(params: {
   const cachedParentWebp = await params.repository.readGeneratedIllustrationWebp(params.parentPlate.illustrationId);
   if (!cachedParentWebp || !isWebpBuffer(cachedParentWebp)) return primary;
 
-  const fallbackPrompt = `${params.prompt}\n[Re-bootstrapped from cached parent Generated Illustration ${params.parentPlate.illustrationId} after previous_interaction_id ${params.parentPlate.interactionId} expired]`;
+  const fallbackPrompt = `${params.prompt}\nApply these changes directly onto the attached parent corridor illustration, preserving its exact camera angle, terrain, and existing structures with strictly zero text.`;
   const fallback = await tryCreatePainterInteraction(params.geminiClient, {
     model: PAINTER_AGENT_MODEL,
     store: true,

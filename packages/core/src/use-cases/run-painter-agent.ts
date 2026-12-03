@@ -22,12 +22,14 @@ import {
   buildWebpMultimodalInput,
   isGeneratedIllustrationActiveAt,
   mapBranchPainterFailure,
-  synthesizeBootstrapPrompt,
-  synthesizeMilestoneDeltaPrompt,
-  synthesizeScenarioBranchPrompt,
   type BranchIllustrationError,
   type BranchIllustrationResult,
 } from "./helpers/painter-helpers.ts";
+import {
+  synthesizeBootstrapPrompt,
+  synthesizeMilestoneDeltaPrompt,
+  synthesizeScenarioBranchPrompt,
+} from "./helpers/painter-prompts.ts";
 export type { BranchIllustrationError };
 import { createCorridorBaseCanvasWebp, isWebpBuffer } from "./helpers/webp-codec.ts";
 import {

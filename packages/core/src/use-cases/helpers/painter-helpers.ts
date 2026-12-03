@@ -140,34 +140,12 @@ export function selectActiveCanonicalIllustration(existingPlates: readonly Gener
     );
 }
 
-export function formatObservationsSummary(observations: readonly Observation[]): string {
-  return observations
-    .map((obs) => `${obs.projectNumber} (${obs.status}, $${obs.estimatedCostUsd.toLocaleString("en-US")}, ${obs.squareFootage.toLocaleString("en-US")} sq ft: ${obs.scopeOfWork})`)
-    .join("; ");
-}
-
-export function synthesizeBootstrapPrompt(timelineId: string, observations: readonly Observation[]): string {
-  return `Bootstrap Atlas Dossier technical topographical illustration for corridor timeline "${timelineId}" incorporating initial milestone observations: ${formatObservationsSummary(observations)}`;
-}
-
-export function synthesizeMilestoneDeltaPrompt(
-  timelineId: string,
-  parentPlate: GeneratedIllustration,
-  observations: readonly Observation[]
-): string {
-  return `Paint incremental milestone delta onto corridor timeline "${timelineId}" from parent illustration ${parentPlate.illustrationId} (turn ${parentPlate.turnNumber}) while strictly preserving exact camera angle, topography, Atlas Dossier typography, and all existing corridor infrastructure: ${formatObservationsSummary(observations)}`;
-}
-
 export function isGeneratedIllustrationActiveAt(plate: GeneratedIllustration, now: Date): boolean {
   return plate.expiresAt === null || Date.parse(plate.expiresAt) > now.getTime();
 }
 
 export function hasScenarioBranchRightsXmp(webpBuffer: Buffer): boolean {
   return webpBuffer.includes(`<dc:rights>${SCENARIO_BRANCH_WATERMARK}</dc:rights>`, 0, "utf8");
-}
-
-export function synthesizeScenarioBranchPrompt(parentPlate: GeneratedIllustration, scenarioPrompt: string): string {
-  return `Fork speculative scenario branch from parent illustration ${parentPlate.illustrationId} (interaction ${parentPlate.interactionId}) with watermark "${SCENARIO_BRANCH_WATERMARK}", preserving parent camera angle, topography, and Atlas Dossier typography: ${scenarioPrompt}`;
 }
 
 export type GeneratedIllustrationTurnSpec = {
