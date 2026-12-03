@@ -46,6 +46,22 @@ describe("TimelineFrameStage Scrubber (Ticket #34 Phase 1)", () => {
     assert.match(styleCss, /:where\(:is\(\.gridlock-dossier-surface,\s*\.gridlock-timeline-stage\) :is\(button, a, input, textarea, select, \[role="button"\], \[tabindex="0"\], summary\)\):focus-visible\s*\{\s*outline:\s*2px solid var\(--gridlock-ink\)/);
     assert.match(styleCss, /:where\(\.gridlock-timeline-stage \.gridlock-status-badge\)\s*\{\s*padding-block:\s*0\.25rem/);
     assert.match(ssrHtml, new RegExp(`src="/api/illustrations/assets/${seeded.t2.illustrationId}\\.webp"`));
+    const ssrSublabels = Array.from(
+      ssrHtml.matchAll(/<span class="gridlock-timeline-tab-sub">([^<]+)<\/span>/g),
+      (m) => m[1]
+    );
+    assert.deepEqual(ssrSublabels, ["1 filing", "2 filings", "Projection", "Projection"]);
+
+    const baselineNode: FrameTimelineNode = {
+      ...nodes[0]!,
+      plate: { ...nodes[0]!.plate, projectNumbers: [], triggeringObservationIds: [], rawCaptureHashes: [] },
+      triggeringObservations: [],
+      rawCaptures: [],
+    };
+    const baselineSsrHtml = renderToStaticMarkup(
+      <TimelineFrameStage nodes={[baselineNode]} activeIllustrationId={baselineNode.plate.illustrationId} onSelectIllustration={() => {}} />
+    );
+    assert.match(baselineSsrHtml, /<span class="gridlock-timeline-tab-sub">Baseline<\/span>/);
 
     const blankOverrideFallbackHtml = renderToStaticMarkup(
       <TimelineFrameStage
@@ -92,7 +108,19 @@ describe("TimelineFrameStage Scrubber (Ticket #34 Phase 1)", () => {
       });
 
       const getTabs = () => Array.from(container.querySelectorAll('[role="tab"]'));
-      assert.deepEqual(getTabs().map((tab) => tab.textContent?.trim()), ["Turn 1", "Turn 2", "Branch · Turn 3", "Branch · Turn 4"]);
+      assert.deepEqual(
+        getTabs().map((tab) => tab.textContent?.replace(/\s+/g, " ").trim()),
+        [
+          "Turn 1 1 filing",
+          "Turn 2 2 filings",
+          "Branch · Turn 3 Projection",
+          "Branch · Turn 4 Projection",
+        ]
+      );
+      assert.deepEqual(
+        getTabs().map((tab) => tab.querySelector(".gridlock-timeline-tab-sub")?.textContent?.trim()),
+        ["1 filing", "2 filings", "Projection", "Projection"]
+      );
       assert.equal(getTabs()[1]?.getAttribute("aria-selected"), "true");
       assert.equal(getTabs()[1]?.getAttribute("tabindex"), "0");
       assert.equal(getTabs()[0]?.getAttribute("tabindex"), "-1");
@@ -162,12 +190,24 @@ describe("TimelineFrameStage Scrubber (Ticket #34 Phase 1)", () => {
       await act(async () => {
         root.render(<TimelineFrameStage nodes={[siblingBranch, nodes[0]!, nodes[3]!, nodes[1]!, b1WholeSec]} onSelectIllustration={() => {}} />);
       });
-      assert.deepEqual(getTabs().map((tab) => tab.textContent?.trim()), [
-        "Turn 1", "Turn 2", "Branch 1 · Turn 3", "Branch 2 · Turn 3", "Branch · Turn 4",
-      ]);
+      assert.deepEqual(
+        getTabs().map((tab) => tab.textContent?.replace(/\s+/g, " ").trim()),
+        [
+          "Turn 1 1 filing",
+          "Turn 2 2 filings",
+          "Branch 1 · Turn 3 Projection",
+          "Branch 2 · Turn 3 Projection",
+          "Branch · Turn 4 Projection",
+        ]
+      );
       assert.equal(container.querySelector(".gridlock-timeline-viewport")?.getAttribute("data-illustration-id"), seeded.t2.illustrationId);
       assert.match(getTabs()[2]?.id ?? "", new RegExp(`${seeded.b1.illustrationId}$`));
       assert.match(getTabs()[3]?.id ?? "", /illustration_branch_t3_sibling$/);
+
+      await act(async () => {
+        root.render(<TimelineFrameStage nodes={[baselineNode]} onSelectIllustration={() => {}} />);
+      });
+      assert.equal(getTabs()[0]?.querySelector(".gridlock-timeline-tab-sub")?.textContent?.trim(), "Baseline");
     });
   });
 });

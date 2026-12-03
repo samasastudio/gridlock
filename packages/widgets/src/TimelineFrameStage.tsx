@@ -3,7 +3,7 @@ import { MotionConfig, motion } from "motion/react";
 import type { FrameTimelineEdge, FrameTimelineNode } from "@samasastudio/gridlock-core/schemas";
 import { RELIEF_RETICLE_ICON } from "./DossierPrimitives.tsx";
 import { TimelineComparisonStage } from "./TimelineComparisonStage.tsx";
-import { buildTimelineTurnLabels, orderTimelineNodes, resolveStageActiveNode } from "./frame-timeline-model.ts";
+import { buildTimelineTurnLabels, buildTimelineTurnSublabel, orderTimelineNodes, resolveStageActiveNode } from "./frame-timeline-model.ts";
 import { DOSSIER_BASE_STYLESHEET_NODE } from "./dossier-styles.ts";
 import { GRIDLOCK_TIMELINE_WIDGET_STYLESHEET } from "./timeline-widget-styles.ts";
 
@@ -80,6 +80,7 @@ export function TimelineFrameStage(props: TimelineFrameStageProps) {
                 const label =
                   turnLabels.get(node.plate.illustrationId) ??
                   (node.plate.isBranch ? `Branch · Turn ${node.plate.turnNumber}` : `Turn ${node.plate.turnNumber}`);
+                const sublabel = buildTimelineTurnSublabel(node);
                 return (
                   <button
                     key={node.plate.illustrationId}
@@ -94,8 +95,12 @@ export function TimelineFrameStage(props: TimelineFrameStageProps) {
                     onClick={() => props.onSelectIllustration(node.plate.illustrationId)}
                     onKeyDown={(event) => handleTabKeyDown(event, index)}
                   >
-                    {node.plate.isBranch ? BRANCH_CUE_DOT : null}
-                    <span>{label}</span>
+                    <span className="gridlock-timeline-tab-head">
+                      {node.plate.isBranch ? BRANCH_CUE_DOT : null}
+                      <span>{label}</span>
+                    </span>
+                    {" "}
+                    <span className="gridlock-timeline-tab-sub">{sublabel}</span>
                     {isSelected ? (
                       <motion.span
                         aria-hidden="true"

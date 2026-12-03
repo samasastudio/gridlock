@@ -102,6 +102,23 @@ export function buildTimelineTurnLabels(
   return new Map(entries);
 }
 
+export function buildTimelineTurnSublabel(node: FrameTimelineNode): string {
+  if (node.plate.isBranch) {
+    return "Projection";
+  }
+
+  const filingCount =
+    node.plate.projectNumbers.length > 0
+      ? node.plate.projectNumbers.length
+      : node.triggeringObservations.length;
+
+  if (filingCount === 0) {
+    return "Baseline";
+  }
+
+  return `${filingCount} ${filingCount === 1 ? "filing" : "filings"}`;
+}
+
 export function computeFrameTimelineKpis(timeline: FrameTimelineResponse): FrameTimelineKpis {
   const canonicalMilestonesCount = timeline.nodes.filter((node) => !node.plate.isBranch).length;
   const scenarioBranchesCount = timeline.nodes.length - canonicalMilestonesCount;
