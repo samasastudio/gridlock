@@ -5,7 +5,7 @@ export const GRIDLOCK_REPAIR_CHANGELOG_STYLESHEET = `@layer gridlock-widgets {
   :where(.gridlock-chart-legend) { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 1rem; font-family: var(--gridlock-font-mono); font-size: 0.75rem; color: var(--gridlock-ink); }
   :where(.gridlock-legend-item) { display: inline-flex; align-items: center; gap: 0.4rem; }
   :where(.gridlock-legend-swatch) { display: inline-block; inline-size: 0.9rem; block-size: 2px; background-color: var(--gridlock-ink); }
-  :where(.gridlock-legend-swatch[data-swatch="actual"]) { background: repeating-linear-gradient(to right, var(--gridlock-accent) 0 4px, transparent 4px 7px); }
+  :where(.gridlock-legend-swatch[data-swatch="actual"]) { background: repeating-linear-gradient(to right, var(--gridlock-accent-ink) 0 4px, transparent 4px 7px); }
   :where(.gridlock-line-svg) { display: block; inline-size: 100%; block-size: auto; min-block-size: 8.5rem; overflow: visible; }
   :where(.gridlock-chart-marker) { cursor: pointer; }
   :where(.gridlock-chart-axis) { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-family: var(--gridlock-font-mono); font-size: 0.75rem; color: var(--gridlock-muted); }
@@ -13,13 +13,37 @@ export const GRIDLOCK_REPAIR_CHANGELOG_STYLESHEET = `@layer gridlock-widgets {
   :where(.gridlock-changelog-bar) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; border-block-end: 1px solid var(--gridlock-border); padding-block-end: 0.5rem; }
   :where(.gridlock-section-heading) { font-family: var(--gridlock-font-display); font-size: 0.875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gridlock-ink); }
   :where(.gridlock-tab-list) { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
-  :where(.gridlock-version-tab) { position: relative; min-block-size: 2.35rem; padding-inline: 0.85rem; display: inline-flex; align-items: center; border: 0; border-radius: var(--gridlock-radius); background-color: transparent; color: var(--gridlock-muted); font-family: var(--gridlock-font-mono); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; transition: color 320ms cubic-bezier(0.16, 1, 0.3, 1), background-color 320ms cubic-bezier(0.16, 1, 0.3, 1); }
+  :where(.gridlock-version-tab) {
+    position: relative;
+    min-block-size: 2.35rem;
+    min-inline-size: 1.5rem;
+    padding-inline: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    border: 0;
+    border-radius: var(--gridlock-radius);
+    background-color: transparent;
+    color: var(--gridlock-muted);
+    font-family: var(--gridlock-font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 320ms cubic-bezier(0.16, 1, 0.3, 1), background-color 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
   :where(.gridlock-version-tab:hover, .gridlock-version-tab[aria-selected="true"]) { color: var(--gridlock-ink); background-color: var(--gridlock-card); }
   :where(.gridlock-tab-indicator) { position: absolute; inset-inline: 0; inset-block-end: -0.55rem; block-size: 2px; background-color: var(--gridlock-accent); }
   :where(.gridlock-empty-row) { display: flex; align-items: center; gap: 0.55rem; padding-block: 1.25rem 0.25rem; font-size: 0.9375rem; color: var(--gridlock-ink); }
   :where(.gridlock-specimen-panel) { display: flex; flex-direction: column; gap: 1rem; padding-block-start: 1.25rem; }
   :where(.gridlock-root-cause) { max-inline-size: 62ch; font-family: var(--gridlock-font-serif); font-size-adjust: from-font; font-size: clamp(1.15rem, 1.05rem + 0.35vw, 1.32rem); line-height: 1.62; color: var(--gridlock-ink); }
   :where(.gridlock-verified-inline) { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--gridlock-ink); }
+  @media (pointer: coarse) {
+    :where(.gridlock-version-tab) {
+      min-block-size: 2.75rem;
+      min-inline-size: 2.75rem;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     :where(.gridlock-version-tab) { transition: none; }
   }

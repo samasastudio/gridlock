@@ -4,10 +4,29 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
   :where(.gridlock-timeline-scrubber-bar) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; border-block-end: 1px solid var(--gridlock-border); padding-block-end: 0.5rem; }
   :where(.gridlock-timeline-stage .gridlock-section-heading) { margin: 0; font-family: var(--gridlock-font-display); font-size-adjust: cap-height from-font; font-size: 0.875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gridlock-ink); }
   :where(.gridlock-timeline-stage .gridlock-tab-list) { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; max-inline-size: 100%; }
-  :where(.gridlock-timeline-tab) { position: relative; min-block-size: 2.35rem; padding-inline: 0.85rem; display: inline-flex; align-items: center; gap: 0.4rem; border: 0; border-radius: var(--gridlock-radius); background-color: transparent; color: var(--gridlock-muted); font-family: var(--gridlock-font-mono); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; transition: color 320ms cubic-bezier(0.16, 1, 0.3, 1), background-color 320ms cubic-bezier(0.16, 1, 0.3, 1); }
+  :where(.gridlock-timeline-tab) {
+    position: relative;
+    min-block-size: 2.35rem;
+    min-inline-size: 1.5rem;
+    padding-inline: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 0;
+    border-radius: var(--gridlock-radius);
+    background-color: transparent;
+    color: var(--gridlock-muted);
+    font-family: var(--gridlock-font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 320ms cubic-bezier(0.16, 1, 0.3, 1), background-color 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
   :where(.gridlock-timeline-tab:hover, .gridlock-timeline-tab[aria-selected="true"]) { color: var(--gridlock-ink); background-color: var(--gridlock-card); }
-  :where(.gridlock-branch-dot) { display: inline-block; flex-shrink: 0; inline-size: 0.45rem; block-size: 0.45rem; background-color: var(--gridlock-accent); }
-  :where(.gridlock-timeline-tab-indicator) { position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 2px; background-color: var(--gridlock-accent); }
+  :where(.gridlock-branch-dot) { display: inline-block; flex-shrink: 0; inline-size: 0.45rem; block-size: 0.45rem; background-color: var(--gridlock-accent-ink); }
+  :where(.gridlock-timeline-tab-indicator) { position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 2px; background-color: var(--gridlock-accent-ink); }
   :where(.gridlock-timeline-panel) { display: flex; flex-direction: column; gap: 1.15rem; min-inline-size: 0; }
   :where(.gridlock-timeline-viewport) {
     margin: 0;
@@ -19,7 +38,7 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
     box-shadow: none;
     min-inline-size: 0;
   }
-  :where(.gridlock-timeline-viewport[data-branch="true"]) { border-color: var(--gridlock-accent); }
+  :where(.gridlock-timeline-viewport[data-branch="true"]) { border-color: var(--gridlock-accent-ink); }
   :where(.gridlock-timeline-meta-bar) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem 1rem; padding-block: 0.65rem; padding-inline: clamp(0.85rem, 2cqi, 1.25rem); border-block-end: 1px solid var(--gridlock-border); background-color: var(--gridlock-paper); }
   :where(.gridlock-timeline-stage .gridlock-status-badge) { padding-block: 0.25rem; }
   :where(.gridlock-timeline-turn-stamp) { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; min-inline-size: 0; max-inline-size: 100%; font-family: var(--gridlock-font-mono); font-variant-numeric: tabular-nums; font-size: 0.75rem; color: var(--gridlock-muted); overflow-wrap: anywhere; }
@@ -42,8 +61,29 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
   :where(.gridlock-timeline-stage .gridlock-provenance-meta .gridlock-copy-chip) { max-inline-size: 100%; overflow-wrap: anywhere; text-align: start; }
   :where(.gridlock-provenance-hops) { margin: 0; padding-inline-start: 1.25rem; display: flex; flex-direction: column; gap: 0.45rem; font-family: var(--gridlock-font-mono); font-size: 0.75rem; color: var(--gridlock-ink); }
   :where(.gridlock-provenance-hop) { line-height: 1.45; overflow-wrap: anywhere; }
-  :where(.gridlock-hop-btn) { padding-block: 0.15rem; padding-inline: 0.45rem; border: 1px solid var(--gridlock-border-strong); border-radius: var(--gridlock-radius); background-color: var(--gridlock-paper); color: var(--gridlock-ink); font-family: var(--gridlock-font-mono); font-size: 0.75rem; text-align: start; cursor: pointer; overflow-wrap: anywhere; transition: border-color 240ms cubic-bezier(0.16, 1, 0.3, 1), background-color 240ms cubic-bezier(0.16, 1, 0.3, 1); }
-  :where(.gridlock-hop-btn:hover) { border-color: var(--gridlock-accent); background-color: var(--gridlock-card); }
+  :where(.gridlock-hop-btn) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 1.5rem;
+    min-inline-size: 1.5rem;
+    padding-block: 0.2rem;
+    padding-inline: 0.45rem;
+    border: 1px solid var(--gridlock-border-strong);
+    border-radius: var(--gridlock-radius);
+    background-color: var(--gridlock-paper);
+    color: var(--gridlock-ink);
+    font-family: var(--gridlock-font-mono);
+    font-size: 0.75rem;
+    text-align: start;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    transition: border-color 240ms cubic-bezier(0.16, 1, 0.3, 1), background-color 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  :where(.gridlock-hop-btn:hover) {
+    color: var(--gridlock-accent-ink);
+    border-color: var(--gridlock-accent-ink);
+    background-color: var(--gridlock-card);
+  }
   :where(.gridlock-hop-note) { display: inline-block; margin-inline-start: 0.45rem; color: var(--gridlock-muted); overflow-wrap: anywhere; }
   :where(.gridlock-painter-prompt) { padding-block: 0.6rem; padding-inline: 0.9rem; border: 1px solid var(--gridlock-border); background-color: var(--gridlock-card); font-size: 0.8125rem; color: var(--gridlock-ink); overflow-wrap: anywhere; }
 
@@ -75,7 +115,7 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
 
   :where(.gridlock-timeline-compare-toggle[aria-pressed="true"]) {
     color: var(--atlas-ink, #18181b);
-    border-color: var(--gridlock-accent);
+    border-color: var(--gridlock-accent-ink);
   }
 
   :where(.gridlock-timeline-compare-toggle[aria-pressed="true"])::before {
@@ -151,7 +191,7 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
   }
 
   :where(.gridlock-timeline-branch-input[aria-invalid="true"]) {
-    border-color: var(--gridlock-accent);
+    border-color: var(--gridlock-accent-ink);
   }
 
   :where(.gridlock-timeline-branch-footer) {
@@ -170,12 +210,19 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
   }
 
   :where(.gridlock-timeline-branch-counter[data-over-limit="true"]) {
-    color: var(--gridlock-accent);
+    color: var(--gridlock-accent-ink);
     font-weight: 700;
   }
 
   :where(.gridlock-timeline-branch-section .gridlock-banner) {
     margin-block-end: 0;
+  }
+
+  @media (pointer: coarse) {
+    :where(.gridlock-timeline-tab, .gridlock-hop-btn) {
+      min-block-size: 2.75rem;
+      min-inline-size: 2.75rem;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

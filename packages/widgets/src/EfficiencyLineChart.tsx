@@ -80,7 +80,7 @@ export function EfficiencyLineChart(props: {
           data-series="actual"
           d={actualLineD}
           fill="none"
-          stroke="var(--gridlock-accent)"
+          stroke="var(--gridlock-accent-ink)"
           strokeWidth="1.75"
           strokeDasharray="4 4"
           initial={{ opacity: 0 }}
@@ -120,8 +120,8 @@ export function EfficiencyLineChart(props: {
               y={pt.actualY - 4}
               width="8"
               height="8"
-              fill={isSelected ? "var(--gridlock-accent)" : "var(--gridlock-paper)"}
-              stroke="var(--gridlock-accent)"
+              fill={isSelected ? "var(--gridlock-accent-ink)" : "var(--gridlock-paper)"}
+              stroke="var(--gridlock-accent-ink)"
               strokeWidth="2"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
