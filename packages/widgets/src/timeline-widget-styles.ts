@@ -6,12 +6,15 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
   :where(.gridlock-timeline-stage .gridlock-tab-list) { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; max-inline-size: 100%; }
   :where(.gridlock-timeline-tab) {
     position: relative;
-    min-block-size: 2.35rem;
+    min-block-size: 2.75rem;
     min-inline-size: 1.5rem;
+    padding-block: 0.4rem;
     padding-inline: 0.85rem;
     display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.125rem;
     border: 0;
     border-radius: var(--gridlock-radius);
     background-color: transparent;
@@ -23,6 +26,19 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
     text-transform: uppercase;
     cursor: pointer;
     transition: color 320ms cubic-bezier(0.16, 1, 0.3, 1), background-color 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  :where(.gridlock-timeline-tab-head) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  :where(.gridlock-timeline-tab-sub) {
+    font-family: var(--gridlock-font-sans);
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--gridlock-muted);
   }
   :where(.gridlock-timeline-tab:hover, .gridlock-timeline-tab[aria-selected="true"]) { color: var(--gridlock-ink); background-color: var(--gridlock-card); }
   :where(.gridlock-branch-dot) { display: inline-block; flex-shrink: 0; inline-size: 0.45rem; block-size: 0.45rem; background-color: var(--gridlock-accent-ink); }
