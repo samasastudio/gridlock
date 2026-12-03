@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import type { FrameTimelineEdge, FrameTimelineNode } from "@samasastudio/gridlock-core/schemas";
 import { DossierStatusBadge, EDITORIAL_EASE, RELIEF_RETICLE_ICON } from "./DossierPrimitives.tsx";
+import { TimelineLightboxDialog } from "./TimelineLightboxDialog.tsx";
 import { buildIllustrationAssetUrl } from "./frame-timeline-client.ts";
-import { resolveCanonicalBaselineNode } from "./frame-timeline-model.ts";
+import { formatFrameAltText, resolveCanonicalBaselineNode } from "./frame-timeline-model.ts";
 
 export interface TimelineComparisonStageProps {
   nodes: readonly FrameTimelineNode[];
@@ -31,17 +32,25 @@ function resolveNodeAssetSrc(
     : undefined;
 }
 
+function getNodeAssetKey(
+  node: FrameTimelineNode,
+  resolvedSrc: string | undefined
+): string | null {
+  return resolvedSrc !== undefined ? `${node.plate.illustrationId}::${resolvedSrc}` : null;
+}
+
 function TimelineViewportFrame(props: {
   node: FrameTimelineNode;
   apiBaseUrl?: string;
   assetUrlOverrides?: Readonly<Record<string, string>>;
   failedAssetKeys: ReadonlySet<string>;
   onAssetFailed: (assetKey: string | null) => void;
+  onZoomRequest?: (node: FrameTimelineNode, triggerEl: HTMLButtonElement) => void;
   comparisonSlot?: "canonical" | "branch";
 }) {
   const { plate } = props.node;
   const resolvedSrc = resolveNodeAssetSrc(props.node, props.apiBaseUrl, props.assetUrlOverrides);
-  const assetKey = resolvedSrc !== undefined ? `${plate.illustrationId}::${resolvedSrc}` : null;
+  const assetKey = getNodeAssetKey(props.node, resolvedSrc);
   const showRaster =
     resolvedSrc !== undefined && (assetKey === null || !props.failedAssetKeys.has(assetKey));
 
@@ -63,18 +72,28 @@ function TimelineViewportFrame(props: {
         </span>
       </figcaption>
       {showRaster ? (
-        <motion.img
-          key={`${plate.illustrationId}::${resolvedSrc}`}
-          className="gridlock-timeline-img"
-          src={resolvedSrc}
-          alt={`${plate.epistemicLabel} — Turn ${plate.turnNumber} (${plate.illustrationId})`}
-          loading="eager"
-          decoding="async"
-          onError={() => props.onAssetFailed(assetKey)}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.48, ease: EDITORIAL_EASE }}
-        />
+        <button
+          type="button"
+          className="gridlock-timeline-img-btn"
+          aria-label={`Inspect full-resolution Generated Illustration — Turn ${plate.turnNumber} (${plate.illustrationId})`}
+          onClick={(event) => props.onZoomRequest?.(props.node, event.currentTarget)}
+        >
+          <motion.img
+            key={`${plate.illustrationId}::${resolvedSrc}`}
+            className="gridlock-timeline-img"
+            src={resolvedSrc}
+            alt={formatFrameAltText(props.node)}
+            loading="eager"
+            decoding="async"
+            onError={() => props.onAssetFailed(assetKey)}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.48, ease: EDITORIAL_EASE }}
+          />
+          <span className="gridlock-timeline-zoom-cue" aria-hidden="true">
+            Zoom
+          </span>
+        </button>
       ) : (
         <div className="gridlock-timeline-fallback" data-illustration-fallback="true">
           <div className="gridlock-timeline-fallback-head">
@@ -93,6 +112,11 @@ function TimelineViewportFrame(props: {
 
 export function TimelineComparisonStage(props: TimelineComparisonStageProps) {
   const [failedAssetKeys, setFailedAssetKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const [zoomedSelection, setZoomedSelection] = useState<{
+    scopeKey: string;
+    illustrationId: string;
+  } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   const markAssetFailed = (assetKey: string | null) => {
     if (!assetKey) {
@@ -111,6 +135,52 @@ export function TimelineComparisonStage(props: TimelineComparisonStageProps) {
     activeCanonicalIllustrationId: props.activeCanonicalIllustrationId,
   });
 
+  const stageScopeKey = `${props.apiBaseUrl ?? "::static"}::${props.activeNode.plate.illustrationId}::${
+    baselineNode && props.isComparing ? `compare:${baselineNode.plate.illustrationId}` : "single"
+  }`;
+
+  useEffect(() => {
+    setZoomedSelection((prev) => (prev && prev.scopeKey !== stageScopeKey ? null : prev));
+  }, [stageScopeKey]);
+
+  const handleZoomRequest = (
+    node: FrameTimelineNode,
+    triggerEl: HTMLButtonElement
+  ) => {
+    triggerRef.current = triggerEl;
+    setZoomedSelection({
+      scopeKey: stageScopeKey,
+      illustrationId: node.plate.illustrationId,
+    });
+  };
+
+  const handleCloseLightbox = () => {
+    setZoomedSelection(null);
+    const triggerEl = triggerRef.current;
+    if (triggerEl?.isConnected) {
+      triggerEl.focus();
+    }
+  };
+
+  const visibleNodes = baselineNode && props.isComparing
+    ? [baselineNode, props.activeNode]
+    : [props.activeNode];
+  const activeZoomedSelection =
+    zoomedSelection && zoomedSelection.scopeKey === stageScopeKey
+      ? zoomedSelection
+      : null;
+  const zoomedNode = activeZoomedSelection
+    ? visibleNodes.find((candidate) => candidate.plate.illustrationId === activeZoomedSelection.illustrationId) ?? null
+    : null;
+  const zoomedResolvedSrc = zoomedNode
+    ? resolveNodeAssetSrc(zoomedNode, props.apiBaseUrl, props.assetUrlOverrides)
+    : undefined;
+  const zoomedAssetKey = zoomedNode ? getNodeAssetKey(zoomedNode, zoomedResolvedSrc) : null;
+  const canShowLightbox =
+    zoomedNode !== null &&
+    zoomedResolvedSrc !== undefined &&
+    (zoomedAssetKey === null || !failedAssetKeys.has(zoomedAssetKey));
+
   const activeViewport = (
     <TimelineViewportFrame
       node={props.activeNode}
@@ -118,12 +188,27 @@ export function TimelineComparisonStage(props: TimelineComparisonStageProps) {
       assetUrlOverrides={props.assetUrlOverrides}
       failedAssetKeys={failedAssetKeys}
       onAssetFailed={markAssetFailed}
+      onZoomRequest={handleZoomRequest}
       comparisonSlot={baselineNode && props.isComparing ? "branch" : undefined}
     />
   );
 
+  const lightboxNode = canShowLightbox ? (
+    <TimelineLightboxDialog
+      key={zoomedNode.plate.illustrationId}
+      node={zoomedNode}
+      resolvedSrc={zoomedResolvedSrc}
+      onClose={handleCloseLightbox}
+    />
+  ) : null;
+
   if (!baselineNode) {
-    return activeViewport;
+    return (
+      <>
+        {activeViewport}
+        {lightboxNode}
+      </>
+    );
   }
 
   return (
@@ -156,6 +241,7 @@ export function TimelineComparisonStage(props: TimelineComparisonStageProps) {
             assetUrlOverrides={props.assetUrlOverrides}
             failedAssetKeys={failedAssetKeys}
             onAssetFailed={markAssetFailed}
+            onZoomRequest={handleZoomRequest}
             comparisonSlot="canonical"
           />
           {activeViewport}
@@ -163,6 +249,7 @@ export function TimelineComparisonStage(props: TimelineComparisonStageProps) {
       ) : (
         activeViewport
       )}
+      {lightboxNode}
     </>
   );
 }

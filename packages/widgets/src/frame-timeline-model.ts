@@ -174,6 +174,20 @@ export function resolveNodeSourceCitations(node: FrameTimelineNode): ResolvedTim
   });
 }
 
+export function formatFrameAltText(node: FrameTimelineNode): string {
+  const { plate } = node;
+  return `${plate.epistemicLabel} — Turn ${plate.turnNumber} (${plate.illustrationId})`;
+}
+
+export function formatFrameSummaryCaption(node: FrameTimelineNode): string | null {
+  const { plate, triggeringObservations } = node;
+  if (plate.isBranch) {
+    return plate.scenarioPrompt ?? plate.epistemicLabel;
+  }
+
+  return triggeringObservations[0]?.scopeOfWork ?? null;
+}
+
 export function buildAncestorProvenanceChain(
   timeline: FrameTimelineResponse,
   activeNode: FrameTimelineNode
