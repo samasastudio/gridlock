@@ -2,10 +2,31 @@ import type { ReactNode } from "react";
 import { motion } from "motion/react";
 import type { FrameTimelineNode, FrameTimelineResponse } from "@samasastudio/gridlock-core/schemas";
 import { DossierNumber, EDITORIAL_EASE } from "./DossierPrimitives.tsx";
-import { computeFrameTimelineKpis } from "./frame-timeline-model.ts";
+import { computeFrameTimelineKpis, formatConciseObservationHighlight, formatFrameSummaryCaption } from "./frame-timeline-model.ts";
 
 const LEAD_TRANSITION = { duration: 0.45, ease: EDITORIAL_EASE } as const;
 const META_DOT = <span aria-hidden="true">·</span>;
+const INLINE_OBSERVATION_HIGHLIGHTS_LIMIT = 3;
+
+function ObservationHighlightItem(props: {
+  obs: FrameTimelineNode["triggeringObservations"][number];
+  concise: boolean;
+}) {
+  const { obs, concise } = props;
+  const scopeText = concise
+    ? formatConciseObservationHighlight(obs.scopeOfWork)
+    : obs.scopeOfWork;
+
+  return (
+    <li>
+      <code>{obs.projectNumber}</code>
+      <span>{` — ${scopeText} `}</span>
+      <span className="gridlock-additional-obs-meta">
+        {`(${obs.status} · $${obs.estimatedCostUsd.toLocaleString("en-US")} · ${obs.squareFootage.toLocaleString("en-US")} sq ft)`}
+      </span>
+    </li>
+  );
+}
 
 export function TimelineWidgetLoadingPlaceholder() {
   return (
@@ -72,6 +93,8 @@ export function TimelineSummarySection(props: {
   const { plate, triggeringObservations } = activeNode;
   const primaryObs = triggeringObservations[0];
   const extraObservations = triggeringObservations.slice(1);
+  const inlineHighlights = extraObservations.slice(0, INLINE_OBSERVATION_HIGHLIGHTS_LIMIT);
+  const collapsedObservations = extraObservations.slice(INLINE_OBSERVATION_HIGHLIGHTS_LIMIT);
 
   const parentNode = plate.isBranch
     ? orderedNodes.find(
@@ -86,11 +109,9 @@ export function TimelineSummarySection(props: {
       ? `Forked from ${plate.parentInteractionId}`
       : "Scenario projection";
 
-  const leadText = plate.isBranch
-    ? (plate.scenarioPrompt ?? plate.epistemicLabel)
-    : primaryObs
-      ? primaryObs.scopeOfWork
-      : "Corridor baseline canvas initialized prior to incremental filing delta turns.";
+  const leadText =
+    formatFrameSummaryCaption(activeNode) ??
+    "Corridor baseline canvas initialized prior to incremental filing delta turns.";
 
   return (
     <div className="gridlock-timeline-specimen">
@@ -128,18 +149,34 @@ export function TimelineSummarySection(props: {
             {META_DOT}
             <time dateTime={primaryObs.observedAt}>{primaryObs.observedAt.slice(0, 10)}</time>
           </div>
-          {extraObservations.length > 0 ? (
-            <ul className="gridlock-additional-obs" aria-label="Additional triggering observations">
-              {extraObservations.map((obs) => (
-                <li key={obs.id}>
-                  <code>{obs.projectNumber}</code>
-                  <span>{` — ${obs.scopeOfWork} `}</span>
-                  <span className="gridlock-additional-obs-meta">
-                    {`(${obs.status} · $${obs.estimatedCostUsd.toLocaleString("en-US")} · ${obs.squareFootage.toLocaleString("en-US")} sq ft)`}
-                  </span>
-                </li>
+          {inlineHighlights.length > 0 ? (
+            <ul className="gridlock-additional-obs" aria-label="Additional triggering observation highlights">
+              {inlineHighlights.map((obs) => (
+                <ObservationHighlightItem key={obs.id} obs={obs} concise />
               ))}
             </ul>
+          ) : null}
+          {collapsedObservations.length > 0 ? (
+            <details
+              key={`obs-${plate.illustrationId}`}
+              className="gridlock-timeline-disclosure"
+              data-disclosure="observations"
+            >
+              <summary className="gridlock-timeline-disclosure-summary">
+                <span>
+                  {`Inspect ${collapsedObservations.length} more triggering ${
+                    collapsedObservations.length === 1 ? "Observation" : "Observations"
+                  }`}
+                </span>
+              </summary>
+              <div className="gridlock-timeline-disclosure-body">
+                <ul className="gridlock-additional-obs" aria-label="Remaining triggering observations">
+                  {collapsedObservations.map((obs) => (
+                    <ObservationHighlightItem key={obs.id} obs={obs} concise={false} />
+                  ))}
+                </ul>
+              </div>
+            </details>
           ) : null}
         </>
       ) : (

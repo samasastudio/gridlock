@@ -3,6 +3,7 @@ import { CopyCitationButton, EXPORT_ARROW_ICON } from "./DossierPrimitives.tsx";
 import {
   buildAncestorProvenanceChain,
   buildTimelineTurnLabels,
+  formatRawCaptureFilingAriaLabel,
   orderTimelineNodes,
   resolveNodeSourceCitations,
   type ProvenanceHop,
@@ -71,28 +72,54 @@ export function TimelineProvenanceSection(props: TimelineProvenanceSectionProps)
   return (
     <>
       {citations.length > 0 ? (
-        <div key={`citations-${plate.illustrationId}`} className="gridlock-citations-row" aria-label="Raw Capture citations">
-          {citations.map((citation) => (
-            <span key={citation.sha256} className="gridlock-citation-item">
-              <CopyCitationButton
-                value={citation.sha256}
-                displayLabel={`sha256:${citation.sha256.slice(0, 12)}`}
-                citationKind="Raw Capture SHA-256"
-              />
-              {citation.kind === "hydrated" && /^https?:\/\//i.test(citation.sourceUrl) ? (
-                <a className="gridlock-citation-link" href={citation.sourceUrl} target="_blank" rel="noreferrer noopener">
-                  <span>{citation.connectorId} filing</span>
-                  {EXPORT_ARROW_ICON}
-                </a>
-              ) : citation.kind === "hash_only_ttl_aged" ? (
-                <span className="gridlock-citation-aged">90d TTL archived</span>
-              ) : null}
-            </span>
-          ))}
-        </div>
+        <details
+          key={`citations-${plate.illustrationId}`}
+          className="gridlock-timeline-disclosure"
+          data-disclosure="citations"
+        >
+          <summary className="gridlock-timeline-disclosure-summary">
+            <span>{`Inspect Raw Capture SHA-256 citations (${citations.length})`}</span>
+          </summary>
+          <div className="gridlock-timeline-disclosure-body">
+            <div className="gridlock-citations-row" aria-label="Raw Capture citations">
+              {citations.map((citation) => (
+                <span key={citation.sha256} className="gridlock-citation-item">
+                  <CopyCitationButton
+                    value={citation.sha256}
+                    displayLabel={`sha256:${citation.sha256.slice(0, 12)}`}
+                    citationKind="Raw Capture SHA-256"
+                  />
+                  {citation.kind === "hydrated" && /^https?:\/\//i.test(citation.sourceUrl) ? (
+                    <a
+                      className="gridlock-citation-link"
+                      href={citation.sourceUrl}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      aria-label={formatRawCaptureFilingAriaLabel({
+                        connectorId: citation.connectorId,
+                        sha256: citation.sha256,
+                        activeNode,
+                        timelineId: timeline.timelineId,
+                      })}
+                    >
+                      <span>{citation.connectorId} filing</span>
+                      {EXPORT_ARROW_ICON}
+                    </a>
+                  ) : citation.kind === "hash_only_ttl_aged" ? (
+                    <span className="gridlock-citation-aged">90d TTL archived</span>
+                  ) : null}
+                </span>
+              ))}
+            </div>
+          </div>
+        </details>
       ) : null}
 
-      <details key={`prov-${plate.illustrationId}`} className="gridlock-timeline-disclosure">
+      <details
+        key={`prov-${plate.illustrationId}`}
+        className="gridlock-timeline-disclosure"
+        data-disclosure="provenance"
+      >
         <summary className="gridlock-timeline-disclosure-summary">
           <span>Inspect Stateful Painter provenance ({hops.length} {hops.length === 1 ? "turn" : "turns"})</span>
         </summary>

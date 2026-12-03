@@ -326,6 +326,11 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
     cursor: not-allowed;
   }
 
+  :where(.gridlock-timeline-branch-input::placeholder) {
+    color: var(--gridlock-muted);
+    opacity: 1;
+  }
+
   :where(.gridlock-timeline-branch-input[aria-invalid="true"]) {
     border-color: var(--gridlock-accent-ink);
   }

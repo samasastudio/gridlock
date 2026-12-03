@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import type {
-  BranchIllustrationResponse,
-  FrameTimelineNode,
-  FrameTimelineResponse,
+import {
+  MAX_SCENARIO_PROMPT_LENGTH,
+  type BranchIllustrationResponse,
+  type FrameTimelineNode,
+  type FrameTimelineResponse,
 } from "@samasastudio/gridlock-core/schemas";
 import { submitScenarioBranch as submitScenarioBranchRequest } from "./frame-timeline-client.ts";
 import {
@@ -115,10 +116,12 @@ export function useTimelineBranching(options: UseTimelineBranchingOptions) {
   };
 
   const submitScenarioBranch = async (parentInteractionId: string): Promise<void> => {
+    const trimmedLength = scenarioPrompt.trim().length;
     if (
       apiBaseUrl === undefined ||
       inFlightRef.current !== null ||
-      scenarioPrompt.trim().length === 0
+      trimmedLength === 0 ||
+      trimmedLength > MAX_SCENARIO_PROMPT_LENGTH
     ) {
       return;
     }
