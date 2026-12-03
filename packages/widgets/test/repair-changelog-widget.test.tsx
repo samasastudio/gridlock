@@ -88,7 +88,8 @@ describe("<GridlockRepairChangelogWidget /> Seam 2 UI (Ticket #6)", () => {
     const nocturnalHtml = renderToStaticMarkup(<GridlockRepairChangelogWidget {...NocturnalTheme.args} />);
     assert.match(nocturnalHtml, /data-gridlock-theme="nocturnal"/);
     assert.match(nocturnalHtml, /color-scheme:\s*only dark/);
-    assert.match(nocturnalHtml, /--paper:\s*var\(--terrain-estuary,\s*oklch\(0\.215 0\.026 244\)\)/);
+    assert.match(nocturnalHtml, /--paper:\s*var\(--background,\s*oklch\(0\.215 0\.026 244\)\)/);
+    assert.match(nocturnalHtml, /--gridlock-card:\s*var\(--terrain-estuary,\s*#1b2d3a\)/);
     assert.match(nocturnalHtml, /data-citation-transition="scramble"/);
     assert.match(renderToStaticMarkup(<DossierStatusBadge tone="alert" label="quarantined" />), /data-tone="alert"[\s\S]*quarantined/);
     assert.match(renderToStaticMarkup(<ConnectorStatusBadge connectorStatus="healthy" activeVersion={2} />), /v2 · healthy/);

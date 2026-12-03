@@ -7,7 +7,7 @@ import { GridlockTimelineWidget, GridlockRepairChangelogWidget } from "../src/in
 import workspaceCardsMeta, * as workspaceCardsStories from "../stories/GridlockWorkspaceCards.stories.tsx";
 import { CanonicalAndBranchTimeline } from "../stories/GridlockTimelineWidget.stories.tsx";
 import { HealedWithAmortization } from "../stories/GridlockRepairChangelogWidget.stories.tsx";
-import { withWidgetDom } from "./helpers/dom-harness.ts";
+import { unwrapGridlockCascadeLayers, withWidgetDom } from "./helpers/dom-harness.ts";
 
 const {
   CohortMetricComparison,
@@ -165,17 +165,12 @@ describe("GridlockWorkspaceCards CSF3 Stories, Browser Boundary & Co-Mount Parit
       const allCss = styleContents.join("\n");
       assert.doesNotMatch(allCss, /var\(--(?:card|muted-foreground|border)\b/);
 
-      for (const el of win.document.querySelectorAll("style")) {
-        assert.match(el.textContent ?? "", /^@layer gridlock-widgets\s*\{[\s\S]*\}\s*$/);
-        el.textContent = (el.textContent ?? "").replace(
-          /^@layer gridlock-widgets\s*\{([\s\S]*)\}\s*$/,
-          "$1"
-        );
-      }
+      unwrapGridlockCascadeLayers(win.document, { requireLayerEnvelope: true });
 
       const nestedCard = container.querySelector("article.gridlock-dossier-surface .gridlock-workspace-card");
       const nestedHeader = nestedCard?.querySelector(".gridlock-repair-header") ?? null;
-      assert.ok(nestedCard && nestedHeader);
+      assert.ok(nestedCard);
+      assert.ok(nestedHeader);
 
       const cardStyle = win.getComputedStyle(nestedCard);
       const headerStyle = win.getComputedStyle(nestedHeader);
@@ -213,9 +208,9 @@ describe("GridlockWorkspaceCards CSF3 Stories, Browser Boundary & Co-Mount Parit
       const baseSheets = styleElements.filter((el) => (el.textContent ?? "").includes(":where(.gridlock-dossier-surface)"));
       assert.equal(baseSheets.length, 1, "Co-mounted timeline + repair widgets must share one gridlock-dossier-base stylesheet");
 
-      for (const el of styleElements) {
-        assert.doesNotMatch(el.textContent ?? "", /var\(--(?:card|muted-foreground|border)\b/);
-        el.textContent = (el.textContent ?? "").replace(/^@layer gridlock-widgets\s*\{([\s\S]*)\}\s*$/, "$1");
+      const styleContents = unwrapGridlockCascadeLayers(win.document);
+      for (const css of styleContents) {
+        assert.doesNotMatch(css, /var\(--(?:card|muted-foreground|border)\b/);
       }
 
       const diurnalSurface = container.querySelector('[data-gridlock-theme="diurnal"]');

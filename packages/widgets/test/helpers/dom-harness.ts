@@ -3,8 +3,26 @@ import { act } from "react";
 import type { Root } from "react-dom/client";
 import { Window } from "happy-dom";
 
+const GRIDLOCK_CASCADE_LAYER_RE =
+  /^(?:@layer base,\s*gridlock-widgets;\s*)?@layer gridlock-widgets\s*\{([\s\S]*)\}\s*$/;
+
 export function extractStylesheetText(html: string): string {
   return Array.from(html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g), (m) => m[1]).join("\n");
+}
+
+export function unwrapGridlockCascadeLayers(
+  doc: Window["document"],
+  options?: { readonly requireLayerEnvelope?: boolean }
+): string[] {
+  return Array.from(doc.querySelectorAll("style")).map((el) => {
+    const raw = el.textContent ?? "";
+    if (options?.requireLayerEnvelope) {
+      assert.match(raw, GRIDLOCK_CASCADE_LAYER_RE);
+    }
+    const unwrapped = raw.replace(GRIDLOCK_CASCADE_LAYER_RE, "$1");
+    el.textContent = unwrapped;
+    return unwrapped;
+  });
 }
 
 export interface WidgetDomContext {
