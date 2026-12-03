@@ -3,7 +3,7 @@ import { MotionConfig, motion } from "motion/react";
 import { MetricComparisonTableNodeSchema, type CitedProject } from "@samasastudio/gridlock-core/schemas";
 import { buildComparisonBenchmarkModel, unescapeWorkspaceProse, type ComparisonRowViewModel } from "./workspace-card-model.ts";
 import { WORKSPACE_CARD_STYLESHEET_NODE } from "./workspace-card-styles.ts";
-import { CopyCitationButton, DossierNumber, DossierStatusBadge, EDITORIAL_EASE, EXPORT_ARROW_ICON, RELIEF_RETICLE_ICON, type GridlockWidgetTheme } from "./DossierPrimitives.tsx";
+import { CopyCitationButton, DossierNumber, DossierStatusBadge, EDITORIAL_EASE, EXPORT_ARROW_ICON, RELIEF_RETICLE_ICON, type GridlockWidgetDensity, type GridlockWidgetTheme } from "./DossierPrimitives.tsx";
 import { DossierErrorShell, DossierTitle } from "./RepairChangelogSections.tsx";
 const INTEGER_FORMAT = { maximumFractionDigits: 0 } as const;
 const COMPARISON_COLUMNS = [
@@ -29,6 +29,7 @@ export interface MetricComparisonTableProps {
   rows: readonly CitedProject[];
   nodeId?: string;
   theme?: GridlockWidgetTheme;
+  density?: GridlockWidgetDensity;
   ref?: Ref<HTMLElement>;
 }
 
@@ -177,7 +178,7 @@ function MetricComparisonContent(props: { baseId: string; rows: readonly CitedPr
 }
 
 export function MetricComparisonTable(props: MetricComparisonTableProps) {
-  const { rows, nodeId, theme = "inherit", ref } = props;
+  const { rows, nodeId, theme = "inherit", density, ref } = props;
   const baseId = useId();
   const parsed = MetricComparisonTableNodeSchema.safeParse({
     nodeId: nodeId ?? "standalone-metric-comparison",
@@ -192,6 +193,7 @@ export function MetricComparisonTable(props: MetricComparisonTableProps) {
         aria-labelledby={`${baseId}-title`}
         className="gridlock-dossier-surface gridlock-workspace-card gridlock-metric-comparison-table"
         data-gridlock-theme={theme}
+        data-gridlock-density={density}
         data-workspace-card="MetricComparisonTable"
         data-node-id={nodeId}
       >

@@ -21,6 +21,8 @@ export {
   DossierStatusBadge,
   EDITORIAL_EASE,
   useIsReducedMotion,
+  type DossierStatusTone,
+  type GridlockWidgetDensity,
   type GridlockWidgetTheme,
 } from "./DossierPrimitives.tsx";
 export {

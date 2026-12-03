@@ -9,6 +9,7 @@ import {
   DossierStatusBadge,
   EDITORIAL_EASE,
   EXPORT_ARROW_ICON,
+  type GridlockWidgetDensity,
   type GridlockWidgetTheme,
 } from "./DossierPrimitives.tsx";
 import { DossierErrorShell, DossierTitle } from "./RepairChangelogSections.tsx";
@@ -19,6 +20,7 @@ export interface ProjectDossierCardProps {
   citedProject: CitedProject;
   nodeId?: string;
   theme?: GridlockWidgetTheme;
+  density?: GridlockWidgetDensity;
   ref?: Ref<HTMLElement>;
 }
 
@@ -141,7 +143,7 @@ function ProjectDossierContent(props: { baseId: string; citedProject: CitedProje
 }
 
 export function ProjectDossierCard(props: ProjectDossierCardProps) {
-  const { citedProject, nodeId, theme = "inherit", ref } = props;
+  const { citedProject, nodeId, theme = "inherit", density, ref } = props;
   const baseId = useId();
   const parsed = ProjectDossierCardNodeSchema.safeParse({
     nodeId: nodeId ?? "standalone-dossier-card",
@@ -156,6 +158,7 @@ export function ProjectDossierCard(props: ProjectDossierCardProps) {
         aria-labelledby={`${baseId}-title`}
         className="gridlock-dossier-surface gridlock-workspace-card gridlock-project-dossier-card"
         data-gridlock-theme={theme}
+        data-gridlock-density={density}
         data-workspace-card="ProjectDossierCard"
         data-node-id={nodeId}
       >

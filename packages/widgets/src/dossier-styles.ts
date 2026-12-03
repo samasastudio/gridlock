@@ -23,6 +23,9 @@ const GRIDLOCK_DOSSIER_BASE_STYLESHEET = `@layer base, gridlock-widgets;
     padding: clamp(1.25rem, 1rem + 1.5cqi, 2rem); accent-color: var(--gridlock-accent); caret-color: var(--gridlock-accent); scrollbar-color: var(--gridlock-muted) transparent;
     transition: background-color 650ms cubic-bezier(0.16, 1, 0.3, 1), color 650ms cubic-bezier(0.16, 1, 0.3, 1), border-color 650ms cubic-bezier(0.16, 1, 0.3, 1);
   }
+  :where(.gridlock-dossier-surface[data-gridlock-density="compact"]) {
+    padding: clamp(0.95rem, 0.85rem + 1cqi, 1.35rem);
+  }
   .gridlock-dossier-surface[data-gridlock-theme="diurnal"] {
     color-scheme: only light;
     --paper: var(--atlas-paper, #f4efe6);
@@ -78,6 +81,10 @@ const GRIDLOCK_DOSSIER_BASE_STYLESHEET = `@layer base, gridlock-widgets;
   }
   :where(.gridlock-headline-stat dt) { font-family: var(--gridlock-font-sans); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gridlock-muted); }
   :where(.gridlock-kpi-value) { display: block; contain: layout style; font-family: var(--gridlock-font-display); font-size-adjust: cap-height from-font; font-size: clamp(2rem, 1.65rem + 1.1vw, 2.75rem); font-weight: 900; letter-spacing: -0.03em; line-height: 1.02; font-variant-numeric: tabular-nums; color: var(--gridlock-ink); }
+  :where(.gridlock-dossier-surface[data-gridlock-density="compact"], .gridlock-dossier-surface .gridlock-dossier-surface:not([data-gridlock-density="comfortable"])) :where(.gridlock-kpi-value) {
+    font-size: clamp(1.375rem, 1.2rem + 0.65vw, 1.75rem);
+    line-height: 1.08;
+  }
   :where(.gridlock-kpi-sub) { display: block; margin-block-start: 0.25rem; font-family: var(--gridlock-font-mono); font-size: 0.75rem; color: var(--gridlock-muted); overflow-wrap: anywhere; }
   :where(.gridlock-inline-meta) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.65rem; min-inline-size: 0; max-inline-size: 100%; font-family: var(--gridlock-font-mono); font-variant-numeric: tabular-nums; font-size: 0.75rem; color: var(--gridlock-muted); overflow-wrap: anywhere; }
   :where(.gridlock-citations-row) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem 0.9rem; padding-block-start: 0.15rem; }
@@ -135,6 +142,14 @@ const GRIDLOCK_DOSSIER_BASE_STYLESHEET = `@layer base, gridlock-widgets;
     border-color: var(--gridlock-accent-ink);
   }
   :where(.gridlock-status-badge[data-tone="alert"] svg) {
+    color: var(--gridlock-accent-ink);
+  }
+  :where(.gridlock-status-badge[data-tone="milestone"]) {
+    background-color: var(--gridlock-card);
+    color: var(--gridlock-ink);
+    border-color: var(--gridlock-border-strong);
+  }
+  :where(.gridlock-status-badge[data-tone="milestone"] svg) {
     color: var(--gridlock-accent-ink);
   }
   :where(.gridlock-banner) {

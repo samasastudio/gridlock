@@ -41,11 +41,11 @@ describe("<ProjectDossierCard /> Seam 4 Workspace Card (Ticket #38 Phase 1)", ()
     );
     assert.match(
       styleBlock,
-      /\.gridlock-workspace-card:where\(\.gridlock-dossier-surface\)\s*\{[^}]*border:\s*1px solid var\(--gridlock-border-strong\);/
+      /:where\(\.gridlock-workspace-card\.gridlock-dossier-surface\)\s*\{[^}]*border:\s*1px solid var\(--gridlock-border-strong\);/
     );
     assert.match(
       styleBlock,
-      /\.gridlock-dossier-surface \.gridlock-workspace-card\s*\{[^}]*border:\s*0;[\s\S]*?border-block-start:\s*1px solid var\(--gridlock-border\);/
+      /:where\(\.gridlock-dossier-surface\)\s+:where\(\.gridlock-workspace-card\)\s*\{[^}]*border:\s*0;[\s\S]*?border-block-start:\s*1px solid var\(--gridlock-border\);/
     );
   });
 

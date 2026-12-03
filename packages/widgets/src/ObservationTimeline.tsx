@@ -9,7 +9,7 @@ import {
 } from "@samasastudio/gridlock-core/schemas";
 import { buildObservationTimelineEntries, summarizeObservationTrajectory, unescapeWorkspaceProse, type TimelineEntryViewModel } from "./workspace-card-model.ts";
 import { WORKSPACE_CARD_STYLESHEET_NODE } from "./workspace-card-styles.ts";
-import { CopyCitationButton, DossierNumber, DossierStatusBadge, EDITORIAL_EASE, EXPORT_ARROW_ICON, RELIEF_RETICLE_ICON, type GridlockWidgetTheme } from "./DossierPrimitives.tsx";
+import { CopyCitationButton, DossierNumber, DossierStatusBadge, EDITORIAL_EASE, EXPORT_ARROW_ICON, RELIEF_RETICLE_ICON, type GridlockWidgetDensity, type GridlockWidgetTheme } from "./DossierPrimitives.tsx";
 import { DossierErrorShell, DossierTitle } from "./RepairChangelogSections.tsx";
 const META_DOT_NODE = <span aria-hidden="true">·</span>;
 const INTEGER_FORMAT = { maximumFractionDigits: 0 } as const;
@@ -20,6 +20,7 @@ export interface ObservationTimelineProps {
   observations: readonly CitedObservation[];
   nodeId?: string;
   theme?: GridlockWidgetTheme;
+  density?: GridlockWidgetDensity;
   ref?: Ref<HTMLElement>;
 }
 
@@ -117,7 +118,7 @@ function ObservationTimelineContent(props: {
         />
         <div className="gridlock-header-controls">
           <DossierStatusBadge
-            tone={summary.milestoneCount > 0 ? "alert" : "healthy"}
+            tone={summary.milestoneCount > 0 ? "milestone" : "healthy"}
             label={`${summary.milestoneCount} ${MILESTONE_MILLIONS_PREFIX} milestone${summary.milestoneCount === 1 ? "" : "s"}`}
           />
         </div>
@@ -170,7 +171,7 @@ function ObservationTimelineContent(props: {
 }
 
 export function ObservationTimeline(props: ObservationTimelineProps) {
-  const { projectNumbers, observations, nodeId, theme = "inherit", ref } = props;
+  const { projectNumbers, observations, nodeId, theme = "inherit", density, ref } = props;
   const baseId = useId();
   const parsed = ObservationTimelineNodeSchema.safeParse({
     nodeId: nodeId ?? "standalone-observation-timeline",
@@ -186,6 +187,7 @@ export function ObservationTimeline(props: ObservationTimelineProps) {
         aria-labelledby={`${baseId}-title`}
         className="gridlock-dossier-surface gridlock-workspace-card gridlock-observation-timeline"
         data-gridlock-theme={theme}
+        data-gridlock-density={density}
         data-workspace-card="ObservationTimeline"
         data-node-id={nodeId}
       >
