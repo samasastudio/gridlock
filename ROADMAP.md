@@ -26,13 +26,14 @@ gh api --paginate 'repos/samasastudio/gridlock/issues?state=open' \
 
 Gridlock is an **editorial civic publishing pipeline**, not a high-QPS platform. All core backend waves (`#2`–`#9`, `#17`, `#33`–`#37`) and two embeddable widgets (`<GridlockRepairChangelogWidget />` and `<GridlockTimelineWidget />`) are already merged on `main`. To ship a live public artifact quickly and retire external I/O risk:
 
-- **In MVP (Wave 5)**:
+- **In MVP (Wave 5 & Wave 5.5)**:
   - **Done (`#11` closed)**: Executed the **4-Step `#11` Live Smoke Spike** and deployed the `gridlock-api` Cloud Run Service, `gridlock-tdlr-sweep` daily/backfill Cloud Run Job (`0 14 * * 1-5` UTC), and Firestore/GCS spine on `gen-lang-client-0450454349`.
   - **Done (`profile-site#1` closed)**: Published `@samasastudio/gridlock-widgets@0.1.0` to GitHub Packages and mounted `<GridlockTimelineWidget />` and `<GridlockRepairChangelogWidget />` on `/work/gridlock` in `profile-site` with Firebase Hosting `/api/**` rewrites targeting `gridlock-api` (live at `https://gen-lang-client-0450454349.web.app/work/gridlock`).
+  - **Active (`#136`)**: Wave 5.5 UI/UX Hardening & MVP Polish — fix the React 19 / Tailwind v4 CSS cascade layer collision, separate `/work/gridlock` into **Display** and **Under the Hood** tabs, rewrite the **Stateful Painter Agent** prompt for text-free visual corridor illustrations and re-seed the 4 canonical frames, collapse bulk Turn **Observations** and **Raw Capture** hashes, repair the mobile `/` header/fold layout, convert `.ttf` fonts to subsetted `.woff2` with route lazy-loading, and ship `@samasastudio/gridlock-widgets@0.2.0` + `profile-site` redeploy.
   - Treat the Out-of-Band Repair Agent (`#5`) as an on-demand utility invoked only when a real `selector_anomaly` occurs, without adding extra automated retry infrastructure.
 - **Deferred to Post-MVP Fast-Follow (Wave 6)**:
   - `#39` (Visual & Health Workspace Layout Cards + Error Boundary) and `#40` (`<GridlockConsoleWidget />` Generative UI Workspace).
-  - Embedding `<GridlockConsoleWidget />` and secondary Field Notes multi-essay widgets in `profile-site`.
+  - Embedding `<GridlockConsoleWidget />` in `/work/gridlock`'s **Display** tab and secondary Field Notes multi-essay widgets in `profile-site`.
 
 ---
 
@@ -80,9 +81,14 @@ flowchart TD
     T11 --> P1["profile-site#1 Embed Live Timeline & Repair Changelog Widgets (~300 LOC)"]
   end
 
+  subgraph Wave55["Wave 5.5 — UI/UX Hardening & MVP Polish"]
+    P1 --> T136["#136 Spec: Wave 5.5 UI/UX Hardening & MVP Polish (widgets 0.2.0 + profile-site)"]
+  end
+
   subgraph Wave6["Wave 6 — Post-MVP Fast-Follow (Generative UI Console)"]
     T34 --> T39["#39 [under #10] Visual & Health Workspace Layout Cards + Error Boundary"]
     T38 --> T39
+    T136 --> T39
     T37 --> T40["#40 [under #10] <GridlockConsoleWidget /> Workspace & Live Refinement"]
     T39 --> T40
   end
@@ -261,12 +267,24 @@ flowchart TD
 
 ---
 
+### Wave 5.5 — UI/UX Hardening & MVP Polish *(Active)*
+
+- [ ] **[`gridlock#136`](https://github.com/samasastudio/gridlock/issues/136) — Spec: Wave 5.5 — UI/UX Hardening & MVP Polish (Gridlock Widgets & `profile-site` Integration)**
+  - **Blocked by**: [`profile-site#1`](https://github.com/samasastudio/profile-site/issues/1) *(closed — **unblocked**)*
+  - **Unlocks**: `#39` (Wave 6)
+  - **Delivers**: Fixes the React 19 / Tailwind v4 `@layer` cascade wipeout across `@samasastudio/gridlock-widgets`, separates `/work/gridlock` into **Display** and **Under the Hood** tabs with unified header and nocturnal `--paper` alignment, updates the **Stateful Painter Agent** prompt for text-free visual corridor illustrations (plus click-to-zoom and 4-era backfill re-seed), collapses bulk Turn **Observations** and **Raw Capture** citations, repairs mobile `/` header overlap and fold height, converts `.ttf` fonts to `.woff2` with route lazy-loading, hardens WCAG AA contrast/focus/touch targets, prepares nested-card compact styling for Wave 6, and publishes `@samasastudio/gridlock-widgets@0.2.0` + `profile-site` redeploy.
+  - **Testing Validation Gate**:
+    - [ ] **Happy Path**: Live browser checks at `1280px` diurnal/nocturnal, `390px`, and `320px` confirm full widget padding/borders/typography under Tailwind v4, clean text-free **Generated Illustrations** with zoom viewer, **Display** / **Under the Hood** tab switching, unified header + persistent theme toggle, scroll-to-top + per-route `document.title`, non-overlapping mobile `/` header, `.woff2` assets, and code-split `/work/gridlock` bundle.
+    - [ ] **Sad Path**: **Scenario Branch** blocks over-limit and empty submissions with `aria-live="polite"` feedback; `Export Field Notes (.md)` downloads without navigating the SPA tab away; WCAG AA contrast, `:focus-visible`, and `>= 24px`/`>= 44px` touch-target checks pass with zero horizontal overflow at `320px`.
+
+---
+
 ### Wave 6 — Post-MVP Fast-Follow: Generative UI Console & Secondary Embeds
 
-*(Deferred until after Wave 5 MVP is live on Google Cloud and `profile-site`. Reuse `DossierPrimitives` and the frame stage directly with minimal scope.)*
+*(Deferred until after Wave 5.5 UI/UX Hardening ships `@samasastudio/gridlock-widgets@0.2.0` and the hardened `/work/gridlock` layout. Reuse `DossierPrimitives`, the compact nested-card scale, and `TimelineFrameStage` directly with minimal scope.)*
 
 - [ ] **[`gridlock#39`](https://github.com/samasastudio/gridlock/issues/39) — Visual & Health `Workspace Layout` Cards, Renderer & Card Error Boundary (Seam 4 UI Part 2)**
-  - **Blocked by**: [`#34`](https://github.com/samasastudio/gridlock/issues/34), [`#38`](https://github.com/samasastudio/gridlock/issues/38)
+  - **Blocked by**: [`#34`](https://github.com/samasastudio/gridlock/issues/34), [`#38`](https://github.com/samasastudio/gridlock/issues/38), [`#136`](https://github.com/samasastudio/gridlock/issues/136)
   - **Unlocks**: `#40`
   - **Delivers**: `FrameTimelineScrubber`, `ConnectorHealthCard`, `WorkspaceCardErrorBoundary`, and `WorkspaceLayoutRenderer` dispatching all 5 workspace card types, with CSF3 stories and fault-isolation tests.
   - **Testing Validation Gate**:

@@ -376,7 +376,8 @@ describe("Stateful Painter Agent & Timeline Chaining (Seam 3 Core, Ticket #7)", 
     const turn2 = await paintMilestoneDelta({ timelineId: "texas-corridor-main", observations: [m1, m2] }, { repository, geminiClient });
     assert.equal(turn2.status, "illustration_painted");
     assert.equal(recordedRequests[2]?.previous_interaction_id, turn1.illustration.interactionId);
-    assert.match(String(recordedRequests[2]?.input), /camera angle.*topography.*typography.*existing corridor infrastructure/i);
+    assert.match(String(recordedRequests[2]?.input), /camera angle.*topography.*existing corridor infrastructure/i);
+    assert.doesNotMatch(String(recordedRequests[2]?.input), /typography|Atlas Dossier/i);
     assert.equal(turn2.illustration.turnNumber, 2);
     assert.equal(turn2.illustration.parentIllustrationId, turn1.illustration.illustrationId);
     assert.equal(turn2.rebootstrappedFromParentWebp, false);
@@ -395,6 +396,9 @@ describe("Stateful Painter Agent & Timeline Chaining (Seam 3 Core, Ticket #7)", 
     assert.equal(recordedRequests.length, 5);
     assert.equal(recordedRequests[3]?.previous_interaction_id, turn2.illustration.interactionId);
     assert.equal(recordedRequests[4]?.previous_interaction_id, undefined);
+    const fallbackText = String((recordedRequests[4]?.input as Array<Record<string, unknown>>)[0]?.text ?? "");
+    assert.match(fallbackText, /zero text/i);
+    assert.doesNotMatch(fallbackText, /plate_texas|inter_seq_|previous_interaction_id/i);
     const fallbackImgB64 = String((recordedRequests[4]?.input as Array<Record<string, unknown>>)[1]?.data ?? "");
     assert.equal(isWebpBuffer(Buffer.from(fallbackImgB64, "base64")), true);
     assert.equal(turn3.rebootstrappedFromParentWebp, true);
@@ -885,5 +889,132 @@ describe("Stateful Painter Agent & Timeline Chaining (Seam 3 Core, Ticket #7)", 
       { repository: flakyRepo, geminiClient }
     );
     assert.equal(retry.status, "illustration_painted");
+  });
+
+  test("Part 6 (Text-Free Painter Prompts & Visual Buildout Cues): omits typography directives, watermarks, and tabular permit dumps while encoding visual scale, infrastructure, and continuity cues across bootstrap, delta, and branch turns", async () => {
+    const repository = createInMemoryGridlockRepository();
+    const recordedRequests: GeminiInteractionCreateRequest[] = [];
+    const webp = createFixtureWebpBuffer("text-free-prompts");
+
+    const geminiClient: GeminiInteractionsClient = {
+      interactions: {
+        async create(req) {
+          recordedRequests.push(req);
+          return {
+            id: `inter_text_free_${recordedRequests.length}`,
+            status: "completed",
+            ...(req.previous_interaction_id !== undefined
+              ? { previous_interaction_id: req.previous_interaction_id }
+              : {}),
+            output_image: { mime_type: "image/webp", data: webp.toString("base64") },
+            usage: { total_tokens: 900 },
+          };
+        },
+      },
+    };
+
+    const { milestoneObs: bootObs } = createPainterTestObservations();
+    const deltaObsA = ObservationSchema.parse({
+      ...bootObs,
+      id: "obs_TABS2027005555_substation",
+      projectNumber: "TABS2027005555",
+      rawCaptureHash: "b".repeat(64),
+      status: "Inspection Complete",
+      estimatedCostUsd: 420_000_000,
+      squareFootage: 600_000,
+      scopeOfWork: "345kV substation interconnect and central utility chilled-water plant",
+    });
+    const deltaObsB = ObservationSchema.parse({
+      ...bootObs,
+      id: "obs_TABS2027006666_campus",
+      projectNumber: "TABS2027006666",
+      rawCaptureHash: "c".repeat(64),
+      status: "Review Complete",
+      estimatedCostUsd: 310_000_000,
+      squareFootage: 450_000,
+      scopeOfWork: "2-story hyperscale data hall expansion and backup generator equipment yard",
+    });
+
+    const bootRes = await bootstrapCanvas(
+      { timelineId: "texas-corridor-main", observations: [bootObs] },
+      { repository, geminiClient }
+    );
+    assert.equal(bootRes.status, "illustration_painted");
+
+    const bootInput = recordedRequests[0]?.input as Array<Record<string, unknown>>;
+    const bootPrompt = String(bootInput[0]?.text ?? "");
+    assert.match(bootPrompt, /raised-relief|topograph/i);
+    assert.match(bootPrompt, /zero text/i);
+    assert.match(bootPrompt, /zero labels/i);
+    assert.match(bootPrompt, /data center|compute/i);
+    assert.doesNotMatch(bootPrompt, /Atlas Dossier|typography|texas-corridor-main|TABS2027|125,000,000|250,000|\$/i);
+    assert.doesNotMatch(bootPrompt, /New 250,000 sq ft hyperscale data center shell/i);
+
+    const deltaRes = await paintMilestoneDelta(
+      { timelineId: "texas-corridor-main", observations: [bootObs, deltaObsA, deltaObsB] },
+      { repository, geminiClient }
+    );
+    assert.equal(deltaRes.status, "illustration_painted");
+    assert.equal(recordedRequests[1]?.previous_interaction_id, bootRes.illustration.interactionId);
+
+    const deltaPrompt = String(recordedRequests[1]?.input ?? "");
+    assert.match(deltaPrompt, /camera angle/i);
+    assert.match(deltaPrompt, /topograph/i);
+    assert.match(deltaPrompt, /existing corridor infrastructure/i);
+    assert.match(deltaPrompt, /zero text/i);
+    assert.match(deltaPrompt, /substation|switchyard|transmission/i);
+    assert.match(deltaPrompt, /utility|cooling|generator/i);
+    assert.doesNotMatch(
+      deltaPrompt,
+      /Atlas Dossier|typography|texas-corridor-main|TABS2027|420,000,000|600,000|345kV|plate_texas|\$/i
+    );
+    assert.doesNotMatch(deltaPrompt, /345kV substation interconnect and central utility chilled-water plant/i);
+
+    const surgeObs = Array.from({ length: 12 }, (_, idx) =>
+      ObservationSchema.parse({
+        ...bootObs,
+        id: `obs_TABS2027007${String(idx).padStart(3, "0")}_surge`,
+        projectNumber: `TABS2027007${String(idx).padStart(3, "0")}`,
+        rawCaptureHash: String((idx % 9) + 1).repeat(64),
+        status: "Inspection Complete",
+        estimatedCostUsd: 200_000_000,
+        squareFootage: 300_000,
+        scopeOfWork: "Hyperscale data center campus with substation and transmission interconnect",
+      })
+    );
+    const surgeRes = await paintMilestoneDelta(
+      { timelineId: "texas-corridor-main", observations: surgeObs },
+      { repository, geminiClient }
+    );
+    assert.equal(surgeRes.status, "illustration_painted");
+    const surgePrompt = String(recordedRequests[2]?.input ?? "");
+    assert.match(surgePrompt, /corridor-wide surge/i);
+    assert.doesNotMatch(surgePrompt, /TABS2027|200,000,000|300,000|\$/i);
+
+    const scenarioText = "Add an elevated double-circuit transmission spur along the eastern ridge";
+    const branchRes = await branchTimeline(
+      {
+        timelineId: "texas-corridor-main",
+        parentInteractionId: surgeRes.illustration.interactionId,
+        scenarioPrompt: scenarioText,
+      },
+      { repository, geminiClient }
+    );
+    assert.equal(branchRes.status, "illustration_painted");
+    assert.equal(recordedRequests[3]?.previous_interaction_id, surgeRes.illustration.interactionId);
+
+    const branchPrompt = String(recordedRequests[3]?.input ?? "");
+    assert.match(branchPrompt, /camera angle/i);
+    assert.match(branchPrompt, /topograph/i);
+    assert.match(branchPrompt, /zero text/i);
+    assert.match(branchPrompt, /zero words/i);
+    assert.match(branchPrompt, /zero callout boxes/i);
+    assert.match(branchPrompt, /zero timelines/i);
+    assert.match(branchPrompt, /zero.*watermark/i);
+    assert.ok(branchPrompt.includes(scenarioText));
+    assert.doesNotMatch(
+      branchPrompt,
+      new RegExp(`Atlas Dossier|typography|${SCENARIO_BRANCH_WATERMARK}|plate_texas|inter_text_free`, "i")
+    );
   });
 });
