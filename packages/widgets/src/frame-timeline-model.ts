@@ -188,6 +188,45 @@ export function formatFrameSummaryCaption(node: FrameTimelineNode): string | nul
   return triggeringObservations[0]?.scopeOfWork ?? null;
 }
 
+export function formatConciseObservationHighlight(
+  scopeOfWork: string,
+  maxLength = 140
+): string {
+  const normalized = scopeOfWork.replace(/\s+/g, " ").trim();
+  if (normalized.length <= maxLength) {
+    return normalized;
+  }
+
+  const sliced = normalized.slice(0, maxLength - 1);
+  const lastSpace = sliced.lastIndexOf(" ");
+  const boundary = lastSpace >= Math.floor(maxLength * 0.6) ? sliced.slice(0, lastSpace) : sliced;
+  return `${boundary.trimEnd()}…`;
+}
+
+export function formatRawCaptureFilingAriaLabel(options: {
+  connectorId: string;
+  sha256: string;
+  activeNode: FrameTimelineNode;
+  timelineId: string;
+}): string {
+  const { connectorId, sha256, activeNode, timelineId } = options;
+  const matchedProjects = Array.from(
+    new Set(
+      activeNode.triggeringObservations
+        .filter((obs) => obs.rawCaptureHash === sha256)
+        .map((obs) => obs.projectNumber)
+    )
+  );
+  const projectScope =
+    matchedProjects.length > 0
+      ? matchedProjects.join(", ")
+      : activeNode.plate.projectNumbers.length > 0
+        ? activeNode.plate.projectNumbers.join(", ")
+        : timelineId;
+
+  return `${connectorId} filing for ${projectScope} (sha256:${sha256.slice(0, 12)})`;
+}
+
 export function buildAncestorProvenanceChain(
   timeline: FrameTimelineResponse,
   activeNode: FrameTimelineNode

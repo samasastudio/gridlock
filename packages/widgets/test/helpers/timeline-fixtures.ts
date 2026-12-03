@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import type { AddressInfo } from "node:net";
 import {
-  ARTIFACT_BUCKET_URI, bootstrapCanvas, branchTimeline, createCorridorBaseCanvasWebp, createGridlockHttpServer,
+  ARTIFACT_BUCKET_URI, bootstrapCanvas, branchTimeline, CANONICAL_MILESTONE_LABEL, createCorridorBaseCanvasWebp, createGridlockHttpServer,
   createInMemoryGridlockRepository, FrameTimelineResponseSchema, getFrameTimeline, ObservationSchema,
-  paintMilestoneDelta, RawCaptureSchema,
+  PAINTER_AGENT_MODEL, paintMilestoneDelta, RawCaptureSchema,
   type FrameTimelineResponse, type GeminiInteractionsClient, type GridlockHttpDeps,
 } from "@samasastudio/gridlock-core";
 
@@ -181,4 +181,73 @@ export function createGatedGeminiClient() {
   };
 
   return { gate, geminiClient };
+}
+
+export function buildHighDensityTurnTimeline(options?: {
+  includeSecondTurn?: boolean;
+}): FrameTimelineResponse {
+  const hashes = ["1", "2", "3", "4", "5", "6"].map((digit) => digit.repeat(64));
+  const longScope =
+    "NEW CONSTRUCTION OF MULTI-HALL HYPERSCALE DATA CENTER CAMPUS WITH 345KV SUBSTATION, CHILLED WATER PLANT, BACKUP GENERATORS, AND SITE GRADING ".repeat(
+      2
+    );
+  const makeDenseNode = (turnNumber: number, dayOffset: number) => {
+    const observations = hashes.map((sha, index) =>
+      ObservationSchema.parse({
+        id: `obs_dense_t${turnNumber}_${index + 1}`,
+        projectNumber: index < 2 ? "TABS2027001001" : `TABS202700100${index}`,
+        rawCaptureHash: sha,
+        observedAt: `2026-11-${String(index + 1 + dayOffset).padStart(2, "0")}T10:00:00.000Z`,
+        status: "Project Registered",
+        estimatedCostUsd: (index + 1) * 30_000_000,
+        squareFootage: (index + 1) * 100_000,
+        scopeOfWork: index === 1 ? longScope : `Milestone filing #${index + 1} substation scope`,
+        isMilestone: true,
+      })
+    );
+    const illustrationId = `plate_dense_t${turnNumber}`;
+    return {
+      plate: {
+        illustrationId,
+        timelineId: "dense-corridor",
+        turnNumber,
+        model: PAINTER_AGENT_MODEL,
+        interactionId: `inter_dense_t${turnNumber}`,
+        parentInteractionId: turnNumber > 1 ? `inter_dense_t${turnNumber - 1}` : null,
+        parentIllustrationId: turnNumber > 1 ? `plate_dense_t${turnNumber - 1}` : null,
+        rebootstrappedFromParentWebp: false,
+        projectNumbers: Array.from(new Set(observations.map((obs) => obs.projectNumber))),
+        triggeringObservationIds: observations.map((obs) => obs.id),
+        rawCaptureHashes: hashes,
+        prompt: `Paint dense corridor milestone turn ${turnNumber}`,
+        storageUri: `${ARTIFACT_BUCKET_URI}/illustrations/${illustrationId}.webp`,
+        mimeType: "image/webp" as const,
+        byteLength: 1024,
+        sha256: "f".repeat(64),
+        isBranch: false,
+        epistemicLabel: CANONICAL_MILESTONE_LABEL,
+        watermarkText: null,
+        createdAt: `2026-11-${String(7 + dayOffset).padStart(2, "0")}T12:00:00.000Z`,
+        expiresAt: null,
+      },
+      assetPath: `/api/illustrations/assets/${illustrationId}.webp`,
+      triggeringObservations: observations,
+      rawCaptures: hashes.map((sha256, index) => ({
+        sha256,
+        connectorId: "tdlr-tabs",
+        sourceUrl: `https://www.tdlr.texas.gov/TABS/Search/Project/${sha256.slice(0, 8)}`,
+        capturedAt: `2026-11-${String(index + 1 + dayOffset).padStart(2, "0")}T10:00:00.000Z`,
+        referencedByMilestone: true,
+      })),
+    };
+  };
+
+  const turn1 = makeDenseNode(1, 0);
+  const nodes = options?.includeSecondTurn ? [turn1, makeDenseNode(2, 10)] : [turn1];
+  return FrameTimelineResponseSchema.parse({
+    timelineId: "dense-corridor",
+    activeCanonicalIllustrationId: "plate_dense_t1",
+    nodes,
+    edges: [],
+  });
 }

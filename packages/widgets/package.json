@@ -1,6 +1,6 @@
 {
   "name": "@samasastudio/gridlock-widgets",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "Embeddable Atlas Dossier React 19 widgets for Gridlock civic telemetry.",
   "type": "module",
   "repository": {

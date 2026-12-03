@@ -49,6 +49,12 @@ describe("<GridlockTimelineWidget /> Scenario Branch Submission & Auto-Compare (
     );
     assert.doesNotMatch(emptyLiveHtml, /<form[^>]*class="gridlock-timeline-branch-section"/);
     assert.doesNotMatch(emptyLiveHtml, /<textarea/);
+
+    const liveComposerHtml = renderToStaticMarkup(
+      <GridlockTimelineWidget timeline={seeded.timeline} apiBaseUrl="" />
+    );
+    assert.match(liveComposerHtml, /<textarea[^>]*placeholder="[^"]*(?:345kV|Texas|Red Oak|ERCOT|corridor)[^"]*"/);
+    assert.match(liveComposerHtml, /class="gridlock-timeline-branch-counter"[^>]*aria-live="polite"/);
   });
 
   test("Locks concurrent 201 submit, pins Forking Turn label on tab switch, and auto-activates 2-up comparison", async () => {
@@ -69,11 +75,22 @@ describe("<GridlockTimelineWidget /> Scenario Branch Submission & Auto-Compare (
             Array.from(container.querySelectorAll("button")).find((btn) => btn.type === "submit")!;
 
           assert.equal(getSubmit().disabled, true);
+          assert.match(
+            getTextarea().getAttribute("placeholder") ?? "",
+            /345kV|Texas|Red Oak|ERCOT|corridor/i
+          );
 
           await act(async () => {
             setTextareaValue(win, getTextarea(), "   ");
           });
           assert.equal(getSubmit().disabled, true);
+
+          await act(async () => {
+            getTextarea().dispatchEvent(
+              new win.KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true })
+            );
+          });
+          assert.equal(gate.calls, 0);
 
           await act(async () => {
             setTextareaValue(
@@ -85,7 +102,28 @@ describe("<GridlockTimelineWidget /> Scenario Branch Submission & Auto-Compare (
           assert.equal(getSubmit().disabled, false);
 
           await act(async () => {
-            getForm().dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+            getTextarea().dispatchEvent(
+              new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true })
+            );
+          });
+          assert.equal(gate.calls, 0);
+
+          await act(async () => {
+            getTextarea().dispatchEvent(
+              new win.KeyboardEvent("keydown", {
+                key: "Enter",
+                ctrlKey: true,
+                isComposing: true,
+                bubbles: true,
+              })
+            );
+          });
+          assert.equal(gate.calls, 0);
+
+          await act(async () => {
+            getTextarea().dispatchEvent(
+              new win.KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true })
+            );
             getForm().dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
           });
 
@@ -178,9 +216,9 @@ describe("<GridlockTimelineWidget /> Scenario Branch Submission & Auto-Compare (
               });
 
               await act(async () => {
-                container
-                  .querySelector("form")!
-                  .dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+                container.querySelector("textarea")!.dispatchEvent(
+                  new win.KeyboardEvent("keydown", { key: "Enter", metaKey: true, bubbles: true })
+                );
               });
 
               await waitForDom(

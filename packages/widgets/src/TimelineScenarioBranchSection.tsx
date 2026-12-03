@@ -1,10 +1,13 @@
-import type { ChangeEvent, FormEvent } from "react";
+import type { ChangeEvent, FormEvent, KeyboardEvent } from "react";
 import {
   MAX_SCENARIO_PROMPT_LENGTH,
   type FrameTimelineNode,
 } from "@samasastudio/gridlock-core/schemas";
 import { ALERT_TRIANGLE_ICON } from "./DossierPrimitives.tsx";
 import type { TimelineBranchAlert } from "./useTimelineBranching.ts";
+
+const SCENARIO_PROMPT_PLACEHOLDER =
+  "e.g., Model +300MW 345kV substation bay and chilled-water plant north of Red Oak";
 
 export interface TimelineScenarioBranchSectionProps {
   baseId: string;
@@ -57,14 +60,32 @@ export function TimelineScenarioBranchSection(props: TimelineScenarioBranchSecti
   const alertId = `${baseId}-branch-alert`;
   const trimmedLength = scenarioPrompt.trim().length;
   const isOverLimit = trimmedLength > MAX_SCENARIO_PROMPT_LENGTH;
+  const canSubmit = !isSubmitting && trimmedLength > 0 && !isOverLimit;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!canSubmit) {
+      return;
+    }
     onSubmitBranch(activeNode.plate.interactionId);
   };
 
   const handlePromptInput = (event: ChangeEvent<HTMLTextAreaElement>) => {
     onPromptChange(event.currentTarget.value);
+  };
+
+  const handlePromptKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (
+      event.nativeEvent.isComposing ||
+      event.key !== "Enter" ||
+      (!event.metaKey && !event.ctrlKey)
+    ) {
+      return;
+    }
+    event.preventDefault();
+    if (canSubmit) {
+      onSubmitBranch(activeNode.plate.interactionId);
+    }
   };
 
   return (
@@ -92,16 +113,20 @@ export function TimelineScenarioBranchSection(props: TimelineScenarioBranchSecti
         name="scenarioPrompt"
         className="gridlock-timeline-branch-input"
         rows={3}
+        placeholder={SCENARIO_PROMPT_PLACEHOLDER}
         value={scenarioPrompt}
         disabled={isSubmitting}
         aria-invalid={isOverLimit || error?.statusCode === 400}
         aria-describedby={error !== null ? `${counterId} ${alertId}` : counterId}
+        aria-keyshortcuts="Meta+Enter Control+Enter"
         onChange={handlePromptInput}
+        onKeyDown={handlePromptKeyDown}
       />
       <div className="gridlock-timeline-branch-footer">
         <span
           id={counterId}
           className="gridlock-timeline-branch-counter"
+          aria-live="polite"
           data-over-limit={isOverLimit ? "true" : "false"}
         >
           {`${trimmedLength.toLocaleString("en-US")} / ${MAX_SCENARIO_PROMPT_LENGTH.toLocaleString("en-US")} chars`}
@@ -109,7 +134,7 @@ export function TimelineScenarioBranchSection(props: TimelineScenarioBranchSecti
         <button
           type="submit"
           className="gridlock-action-btn gridlock-timeline-branch-submit"
-          disabled={isSubmitting || trimmedLength === 0}
+          disabled={!canSubmit}
         >
           {isSubmitting ? "Painting Scenario Branch…" : "Fork Scenario Branch"}
         </button>
