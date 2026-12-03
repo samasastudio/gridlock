@@ -1,6 +1,6 @@
 import { Fragment, Suspense, use, useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { MotionConfig } from "motion/react";
-import type { GridlockWidgetTheme } from "./DossierPrimitives.tsx";
+import type { GridlockWidgetDensity, GridlockWidgetTheme } from "./DossierPrimitives.tsx";
 import { DOSSIER_BASE_STYLESHEET_NODE } from "./dossier-styles.ts";
 import { DossierErrorShell, DossierTitle } from "./RepairChangelogSections.tsx";
 
@@ -63,6 +63,7 @@ export interface DossierSnapshotShellProps<TData, TResult extends DossierSnapsho
   widgetClassName: string;
   stylesheetNode: ReactNode;
   theme?: GridlockWidgetTheme;
+  density?: GridlockWidgetDensity;
   ref?: Ref<HTMLElement>;
   header: DossierShellHeader;
   networkErrorFallback: string;
@@ -81,7 +82,7 @@ export function DossierSnapshotShell<TData, TResult extends DossierSnapshotOutco
   props: DossierSnapshotShellProps<TData, TResult>
 ) {
   const {
-    widgetClassName, stylesheetNode, theme = "inherit", ref, header,
+    widgetClassName, stylesheetNode, theme = "inherit", density, ref, header,
     networkErrorFallback, loadingPlaceholder, staticResult, queryKey, snapshotPromise,
     onRetry, fetchSnapshot, extractData, getContentKey, renderLoaded,
   } = props;
@@ -137,7 +138,7 @@ export function DossierSnapshotShell<TData, TResult extends DossierSnapshotOutco
 
   return (
     <MotionConfig reducedMotion="user">
-      <section ref={ref} aria-labelledby={`${baseId}-title`} className={`gridlock-dossier-surface ${widgetClassName}`} data-gridlock-theme={theme}>
+      <section ref={ref} aria-labelledby={`${baseId}-title`} className={`gridlock-dossier-surface ${widgetClassName}`} data-gridlock-theme={theme} data-gridlock-density={density}>
         {DOSSIER_BASE_STYLESHEET_NODE}
         {stylesheetNode}
         {staticResult ? (

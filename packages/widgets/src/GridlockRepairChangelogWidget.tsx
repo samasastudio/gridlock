@@ -1,7 +1,7 @@
 import { useState, type Ref } from "react";
 import { EfficiencyScorecardSchema, RepairChangelogResponseSchema, type EfficiencyScorecard, type RepairChangelogResponse } from "@samasastudio/gridlock-core/schemas";
 import { buildRepairChangelogUrl, fetchRepairChangelogSnapshot, type RepairChangelogQuery, type RepairChangelogSnapshotResult } from "./repair-changelog-client.ts";
-import { ConnectorStatusBadge, EXPORT_ARROW_ICON, type GridlockWidgetTheme } from "./DossierPrimitives.tsx";
+import { ConnectorStatusBadge, EXPORT_ARROW_ICON, type GridlockWidgetDensity, type GridlockWidgetTheme } from "./DossierPrimitives.tsx";
 import { DossierSnapshotShell } from "./DossierSnapshotShell.tsx";
 import { EfficiencyLineChart } from "./EfficiencyLineChart.tsx";
 import { GRIDLOCK_REPAIR_CHANGELOG_STYLESHEET } from "./repair-changelog-styles.ts";
@@ -13,7 +13,7 @@ import {
 } from "./RepairChangelogSections.tsx";
 import { RepairChangelogTimelineSection } from "./RepairChangelogTimeline.tsx";
 
-export type { GridlockWidgetTheme } from "./DossierPrimitives.tsx";
+export type { GridlockWidgetDensity, GridlockWidgetTheme } from "./DossierPrimitives.tsx";
 
 const WIDGET_STYLESHEET_NODE = (
   <style href="gridlock-repair-changelog-widget" precedence="default">{GRIDLOCK_REPAIR_CHANGELOG_STYLESHEET}</style>
@@ -22,6 +22,7 @@ const LOADING_PLACEHOLDER_NODE = <RepairChangelogLoadingPlaceholder />;
 
 interface RepairChangelogWidgetBaseProps {
   theme?: GridlockWidgetTheme;
+  density?: GridlockWidgetDensity;
   ref?: Ref<HTMLElement>;
 }
 
@@ -107,7 +108,7 @@ function LoadedDossierContent(props: {
 }
 
 export function GridlockRepairChangelogWidget(props: GridlockRepairChangelogWidgetProps) {
-  const { changelog, efficiencyScorecard, apiBaseUrl, connectorId, limit, runsLimit, snapshotPromise, onRetry, theme = "inherit", ref } = props;
+  const { changelog, efficiencyScorecard, apiBaseUrl, connectorId, limit, runsLimit, snapshotPromise, onRetry, theme = "inherit", density, ref } = props;
   const parsedStatic = changelog !== undefined
     ? { changelog: RepairChangelogResponseSchema.safeParse(changelog), scorecard: EfficiencyScorecardSchema.safeParse(efficiencyScorecard) }
     : null;
@@ -132,6 +133,7 @@ export function GridlockRepairChangelogWidget(props: GridlockRepairChangelogWidg
       widgetClassName="gridlock-repair-widget"
       stylesheetNode={WIDGET_STYLESHEET_NODE}
       theme={theme}
+      density={density}
       ref={ref}
       header={{ subjectId: connectorId }}
       networkErrorFallback="Network error loading Repair Changelog"

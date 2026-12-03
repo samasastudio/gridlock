@@ -1,6 +1,6 @@
 import type { Ref } from "react";
 import { FrameTimelineResponseSchema, type FrameTimelineResponse } from "@samasastudio/gridlock-core/schemas";
-import { DossierStatusBadge, type GridlockWidgetTheme } from "./DossierPrimitives.tsx";
+import { DossierStatusBadge, type GridlockWidgetDensity, type GridlockWidgetTheme } from "./DossierPrimitives.tsx";
 import { DossierSnapshotShell } from "./DossierSnapshotShell.tsx";
 import { fetchFrameTimelineSnapshot, type FrameTimelineQuery, type FrameTimelineSnapshotResult } from "./frame-timeline-client.ts";
 import { GRIDLOCK_TIMELINE_WIDGET_STYLESHEET } from "./timeline-widget-styles.ts";
@@ -29,6 +29,7 @@ interface TimelineViewOptions {
 
 interface TimelineWidgetBaseProps extends Omit<TimelineViewOptions, "apiBaseUrl" | "timelineId"> {
   theme?: GridlockWidgetTheme;
+  density?: GridlockWidgetDensity;
   ref?: Ref<HTMLElement>;
 }
 
@@ -109,7 +110,7 @@ function LoadedTimelineDossierContent(props: {
 }
 
 export function GridlockTimelineWidget(props: GridlockTimelineWidgetProps) {
-  const { timeline, apiBaseUrl, timelineId, snapshotPromise, onRetry, selectedIllustrationId, initialIllustrationId, onSelectIllustration, assetUrlOverrides, theme = "inherit", ref } = props;
+  const { timeline, apiBaseUrl, timelineId, snapshotPromise, onRetry, selectedIllustrationId, initialIllustrationId, onSelectIllustration, assetUrlOverrides, theme = "inherit", density, ref } = props;
   const viewOptions: TimelineViewOptions = { apiBaseUrl, timelineId, selectedIllustrationId, initialIllustrationId, onSelectIllustration, assetUrlOverrides };
   const parsedStatic = timeline !== undefined ? FrameTimelineResponseSchema.safeParse(timeline) : null;
   const staticResult = parsedStatic
@@ -125,6 +126,7 @@ export function GridlockTimelineWidget(props: GridlockTimelineWidgetProps) {
       widgetClassName="gridlock-timeline-widget"
       stylesheetNode={WIDGET_STYLESHEET_NODE}
       theme={theme}
+      density={density}
       ref={ref}
       header={{ title: TIMELINE_TITLE, subjectId: timelineId, errorPrefix: TIMELINE_ERROR_PREFIX }}
       networkErrorFallback="Network error loading Frame Timeline"

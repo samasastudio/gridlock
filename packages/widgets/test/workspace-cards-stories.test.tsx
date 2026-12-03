@@ -169,16 +169,22 @@ describe("GridlockWorkspaceCards CSF3 Stories, Browser Boundary & Co-Mount Parit
 
       const nestedCard = container.querySelector("article.gridlock-dossier-surface .gridlock-workspace-card");
       const nestedHeader = nestedCard?.querySelector(".gridlock-repair-header") ?? null;
+      const nestedSpecimen = nestedCard?.querySelector(".gridlock-workspace-specimen") ?? null;
       assert.ok(nestedCard);
       assert.ok(nestedHeader);
+      assert.ok(nestedSpecimen);
 
       const cardStyle = win.getComputedStyle(nestedCard);
       const headerStyle = win.getComputedStyle(nestedHeader);
+      const specimenStyle = win.getComputedStyle(nestedSpecimen);
       assert.equal(cardStyle.borderLeftWidth, "0px");
       assert.match(cardStyle.getPropertyValue("border-block-start"), /^1px solid/);
       assert.match(cardStyle.getPropertyValue("padding-inline"), /^0(?:px)?$/);
       assert.equal(cardStyle.backgroundColor, "transparent");
+      assert.equal(cardStyle.gap, "1rem");
       assert.match(headerStyle.getPropertyValue("margin-block-end"), /^0(?:px)?$/);
+      assert.equal(headerStyle.paddingBlockEnd, "0.85rem");
+      assert.equal(specimenStyle.gap, "0.65rem");
     });
   });
 

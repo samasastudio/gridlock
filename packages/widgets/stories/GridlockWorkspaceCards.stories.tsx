@@ -5,6 +5,7 @@ import {
   MetricComparisonTable,
   ObservationTimeline,
   ProjectDossierCard,
+  type GridlockWidgetDensity,
   type GridlockWidgetTheme,
 } from "../src/index.ts";
 import {
@@ -65,7 +66,8 @@ const STANDALONE_STACK_STYLE: CSSProperties = {
 
 function renderWorkspacePreviewNode(
   node: WorkspacePreviewNode,
-  cardTheme: GridlockWidgetTheme
+  cardTheme: GridlockWidgetTheme,
+  density: GridlockWidgetDensity = "comfortable"
 ) {
   switch (node.component) {
     case "ProjectDossierCard":
@@ -75,6 +77,7 @@ function renderWorkspacePreviewNode(
           nodeId={node.nodeId}
           citedProject={node.citedProject}
           theme={cardTheme}
+          density={density}
         />
       );
     case "ObservationTimeline":
@@ -85,6 +88,7 @@ function renderWorkspacePreviewNode(
           projectNumbers={node.projectNumbers}
           observations={node.observations}
           theme={cardTheme}
+          density={density}
         />
       );
     case "MetricComparisonTable":
@@ -94,6 +98,7 @@ function renderWorkspacePreviewNode(
           nodeId={node.nodeId}
           rows={node.rows}
           theme={cardTheme}
+          density={density}
         />
       );
   }
@@ -130,7 +135,7 @@ function WorkspaceCardsShowcase(props: WorkspaceCardsShowcaseProps) {
           label={`${nodes.length} verified workspace card${nodes.length === 1 ? "" : "s"}`}
         />
       </header>
-      {nodes.map((node) => renderWorkspacePreviewNode(node, "inherit"))}
+      {nodes.map((node) => renderWorkspacePreviewNode(node, "inherit", "compact"))}
     </article>
   );
 }

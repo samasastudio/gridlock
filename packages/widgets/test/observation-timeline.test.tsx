@@ -116,7 +116,7 @@ describe("<ObservationTimeline /> Seam 4 Workspace Card (Ticket #38 Phase 2)", (
     );
     assert.match(
       styleBlock,
-      /\.gridlock-workspace-card :where\(\.gridlock-timeline-item\[data-milestone="true"\] \.gridlock-timeline-marker\)\s*\{[^}]*background-color:\s*var\(--gridlock-accent\);/
+      /:where\(\.gridlock-workspace-card\)\s+:where\(\.gridlock-timeline-item\[data-milestone="true"\] \.gridlock-timeline-marker\)\s*\{[^}]*background-color:\s*var\(--gridlock-accent\);/
     );
   });
 

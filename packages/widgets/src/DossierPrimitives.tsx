@@ -48,6 +48,8 @@ export function useIsReducedMotion(): boolean {
 }
 
 export type GridlockWidgetTheme = "inherit" | "diurnal" | "nocturnal";
+export type GridlockWidgetDensity = "comfortable" | "compact";
+export type DossierStatusTone = "healthy" | "alert" | "milestone";
 
 export const EDITORIAL_EASE = [0.16, 1, 0.3, 1] as const;
 export const RULE_DRAW_EASE = [0.25, 0.85, 0.35, 1] as const;
@@ -63,6 +65,7 @@ export const RELIEF_RETICLE_ICON = <svg width="20" height="20" viewBox="0 -20 20
 export const EXPORT_ARROW_ICON = <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11L11 3M11 3H5M11 3V9" stroke="currentColor" strokeWidth="1.5" /></svg>;
 export const ALERT_TRIANGLE_ICON = <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1.75L12.75 11.75H1.25L7 1.75Z" stroke="currentColor" strokeWidth="1.5" /><path d="M7 5.5V8.25M7 9.9V10.4" stroke="currentColor" strokeWidth="1.5" /></svg>;
 const STATUS_HEALTHY_ICON = <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="4.25" stroke="currentColor" strokeWidth="1.5" /><circle cx="6" cy="6" r="1.75" fill="currentColor" /></svg>;
+const MILESTONE_BENCHMARK_ICON = <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1.5L10.5 6L6 10.5L1.5 6Z" stroke="currentColor" strokeWidth="1.5" /><circle cx="6" cy="6" r="1.5" fill="currentColor" /></svg>;
 const STATUS_WAF_ICON = <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1.75" y="1.75" width="8.5" height="8.5" stroke="currentColor" strokeWidth="1.5" /><path d="M3.75 6H8.25" stroke="currentColor" strokeWidth="1.5" /></svg>;
 export const VERIFIED_CHECK_ICON = <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7.25L5.6 10.35L11.5 3.65" stroke="currentColor" strokeWidth="1.5" /></svg>;
 const COPY_SHEET_ICON = <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.25" y="4.25" width="7.5" height="7.5" stroke="currentColor" strokeWidth="1.5" /><path d="M2.25 9.75V2.25H9.75" stroke="currentColor" strokeWidth="1.5" /></svg>;
@@ -75,8 +78,14 @@ export function DossierNumber(props: { value: number; format?: AnimateNumberProp
   );
 }
 
-export function DossierStatusBadge(props: { label: string; tone?: "healthy" | "alert"; icon?: ReactNode }) {
+export function DossierStatusBadge(props: { label: string; tone?: DossierStatusTone; icon?: ReactNode }) {
   const tone = props.tone ?? "healthy";
+  const defaultIcon =
+    tone === "healthy"
+      ? STATUS_HEALTHY_ICON
+      : tone === "milestone"
+        ? MILESTONE_BENCHMARK_ICON
+        : ALERT_TRIANGLE_ICON;
   return (
     <motion.span
       key={`${tone}-${props.label}`}
@@ -86,7 +95,7 @@ export function DossierStatusBadge(props: { label: string; tone?: "healthy" | "a
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.65, ease: EDITORIAL_EASE }}
     >
-      {props.icon ?? (tone === "healthy" ? STATUS_HEALTHY_ICON : ALERT_TRIANGLE_ICON)}
+      {props.icon ?? defaultIcon}
       <span>{props.label}</span>
     </motion.span>
   );
