@@ -170,10 +170,21 @@ describe("GET /api/repairs/changelog HTTP Seam (Seam 2 API, Ticket #6)", () => {
       const emptyMdRes = await fetch(`${apiBaseUrl}/api/repairs/changelog?format=md`);
       assert.equal(emptyMdRes.status, 200);
       assert.equal(emptyMdRes.headers.get("content-type"), "text/markdown; charset=utf-8");
+      assert.equal(
+        emptyMdRes.headers.get("content-disposition"),
+        'attachment; filename="gridlock-repair-changelog.md"'
+      );
       assert.equal(emptyMdRes.headers.get("access-control-allow-origin"), "*");
       const emptyMd = await emptyMdRes.text();
       assert.match(emptyMd, /# Gridlock Repair Changelog — tdlr-tabs/);
       assert.match(emptyMd, /100% deterministic uptime/);
+
+      const scopedMdRes = await fetch(`${apiBaseUrl}/api/repairs/changelog?connector_id=tdlr-tabs&format=md`);
+      assert.equal(scopedMdRes.status, 200);
+      assert.equal(
+        scopedMdRes.headers.get("content-disposition"),
+        'attachment; filename="gridlock-repair-changelog-tdlr-tabs.md"'
+      );
 
       routeMap.set("/TABS/Search/Project/TABS2027009888", { status: 200, body: MUTATED_PORTAL_V2_HTML });
       await triggerAndPromoteHeal({

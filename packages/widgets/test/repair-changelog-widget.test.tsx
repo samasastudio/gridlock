@@ -48,7 +48,7 @@ describe("<GridlockRepairChangelogWidget /> Seam 2 UI (Ticket #6)", () => {
     assert.equal(EDITORIAL_EASE.length, 4);
   });
 
-  test("Happy Path & Zero-Anomaly State: renders 100% deterministic uptime when empty, derives static export connectorId, and renders Repair Changelog + Efficiency Scorecard across diurnal/nocturnal/inherit tokens", () => {
+  test("Happy Path & Zero-Anomaly State: renders deterministic Connector sweeps copy when empty, derives static export connectorId, and renders Repair Changelog + Efficiency Scorecard across diurnal/nocturnal/inherit tokens", () => {
     const emptyHtml = renderToStaticMarkup(
       <GridlockRepairChangelogWidget
         changelog={{ connectorId: "ercot-gis", connectorStatus: "healthy", activeVersion: 1, entries: [] }}
@@ -56,7 +56,8 @@ describe("<GridlockRepairChangelogWidget /> Seam 2 UI (Ticket #6)", () => {
         apiBaseUrl="https://api.example.com"
       />
     );
-    assert.match(emptyHtml, /100% deterministic uptime/i);
+    assert.match(emptyHtml, /100% deterministic Connector sweeps/i);
+    assert.match(emptyHtml, /not failures on this Connector/i);
     assert.doesNotMatch(emptyHtml, /Inspect Out-of-Band Repair/, "Cross-connector repair runs must not render markers on ercot-gis");
     assert.match(emptyHtml, /href="https:\/\/api\.example\.com\/api\/repairs\/changelog\?connector_id=ercot-gis&amp;format=md"/);
 
@@ -128,7 +129,7 @@ describe("<GridlockRepairChangelogWidget /> Seam 2 UI (Ticket #6)", () => {
       );
       assert.match(degradedHtml, /role="alert"/);
       assert.match(degradedHtml, new RegExp(status));
-      assert.doesNotMatch(degradedHtml, /100% deterministic uptime/i);
+      assert.doesNotMatch(degradedHtml, /100% deterministic Connector sweeps/i);
     }
 
     const healedArgs = HealedWithAmortization.args;
@@ -164,7 +165,7 @@ describe("<GridlockRepairChangelogWidget /> Seam 2 UI (Ticket #6)", () => {
       assert.equal(limitedSnap.ok && limitedSnap.changelog.entries.length, 1);
       assert.equal(limitedSnap.ok && limitedSnap.efficiencyScorecard.recentRuns.length, 9);
       const recoveredHtml = await streamHtml(<GridlockRepairChangelogWidget apiBaseUrl={apiBaseUrl} snapshotPromise={Promise.resolve(limitedSnap)} />);
-      assert.equal(Array.from(recoveredHtml.matchAll(/<rect[^>]*role="button"/g)).length, 1, "Unlisted v2 repair marker must not expose dead role=button");
+      assert.equal(Array.from(recoveredHtml.matchAll(/<button[^>]*class="gridlock-chart-marker"/g)).length, 1, "Unlisted v2 repair marker must not expose dead marker button");
       assert.match(recoveredHtml, /650,000/);
       assert.match(recoveredHtml, /href="[^"]*\/api\/repairs\/changelog\?connector_id=tdlr-tabs&amp;format=md"/);
     } finally {

@@ -52,7 +52,6 @@ export function RepairChangelogLoadingPlaceholder() {
       <div className="gridlock-loading-stats" aria-hidden="true">
         <div className="gridlock-loading-stat" />
         <div className="gridlock-loading-stat" />
-        <div className="gridlock-loading-stat" />
       </div>
       <div className="gridlock-loading-chart" aria-hidden="true" />
       <div className="gridlock-loading-sheet" aria-hidden="true" />
@@ -93,28 +92,30 @@ function RepairChangelogErrorBanner(props: { message: string; errorPrefix?: stri
 
 export function EfficiencyScorecardPanel(props: { scorecard: EfficiencyScorecard; children?: ReactNode }) {
   const { children, scorecard } = props;
+  const formattedCostSaved = scorecard.estimatedCostSavedUsd.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
   return (
     <section className="gridlock-scorecard-section" aria-label="Efficiency Scorecard">
       <dl className="gridlock-headline-stats">
         <motion.div className="gridlock-headline-stat" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.08, ease: EDITORIAL_EASE }}>
-          <dt>Token Reduction</dt>
-          <dd>
-            <strong className="gridlock-kpi-value"><DossierNumber value={scorecard.tokenReductionPercentage} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} suffix="%" /></strong>
-            <span className="gridlock-kpi-sub">{scorecard.deterministicRunsCount.toLocaleString("en-US")}/{scorecard.totalRunsCount.toLocaleString("en-US")} deterministic runs</span>
-          </dd>
-        </motion.div>
-        <motion.div className="gridlock-headline-stat" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.2, ease: EDITORIAL_EASE }}>
           <dt>Tokens Avoided</dt>
           <dd>
             <strong className="gridlock-kpi-value"><DossierNumber value={scorecard.naiveTokensAvoided} /></strong>
-            <span className="gridlock-kpi-sub">vs. {scorecard.actualTokensUsed.toLocaleString("en-US")} actual LLM tokens</span>
+            <span className="gridlock-kpi-sub">
+              vs. {scorecard.actualTokensUsed.toLocaleString("en-US")} actual LLM tokens · ${formattedCostSaved} realized savings
+            </span>
           </dd>
         </motion.div>
-        <motion.div className="gridlock-headline-stat" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.32, ease: EDITORIAL_EASE }}>
-          <dt>Civic Compute Saved</dt>
+        <motion.div className="gridlock-headline-stat" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.2, ease: EDITORIAL_EASE }}>
+          <dt>Token Reduction</dt>
           <dd>
-            <strong className="gridlock-kpi-value"><DossierNumber value={scorecard.estimatedCostSavedUsd} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} prefix="$" /></strong>
-            <span className="gridlock-kpi-sub">{scorecard.subsequentDeterministicRunsServed.toLocaleString("en-US")} post-heal runs amortized</span>
+            <strong className="gridlock-kpi-value"><DossierNumber value={scorecard.tokenReductionPercentage} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} suffix="%" /></strong>
+            <span className="gridlock-kpi-sub">
+              {scorecard.deterministicRunsCount.toLocaleString("en-US")}/{scorecard.totalRunsCount.toLocaleString("en-US")} deterministic runs · {scorecard.subsequentDeterministicRunsServed.toLocaleString("en-US")} post-heal runs amortized
+            </span>
           </dd>
         </motion.div>
       </dl>

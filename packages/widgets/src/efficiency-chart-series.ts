@@ -15,19 +15,73 @@ export const PAD_X = 10;
 export const PAD_TOP = 14;
 export const PAD_BOTTOM = 16;
 
+function buildAxisLabels(sorted: readonly RunRecord[], scorecard: EfficiencyScorecard): {
+  startLabel: string;
+  centerLabel: string;
+  endLabel: string;
+} {
+  const firstRun = sorted[0];
+  const lastRun = sorted[sorted.length - 1];
+  if (!firstRun || !lastRun) {
+    return {
+      startLabel: "Baseline",
+      centerLabel: `${scorecard.totalRunsCount.toLocaleString("en-US")} total runs`,
+      endLabel: scorecard.updatedAt.slice(0, 10),
+    };
+  }
+
+  const firstDay = firstRun.recordedAt.slice(0, 10);
+  const lastDay = lastRun.recordedAt.slice(0, 10);
+  const countNoun = sorted.length === 1 ? "recent run" : "recent runs";
+  if (firstDay !== lastDay) {
+    return {
+      startLabel: firstDay,
+      centerLabel: `${sorted.length.toLocaleString("en-US")} ${countNoun}`,
+      endLabel: lastDay,
+    };
+  }
+
+  const endRunNumber = Math.max(sorted.length, scorecard.totalRunsCount);
+  const startRunNumber = Math.max(1, endRunNumber - sorted.length + 1);
+  const firstHm = firstRun.recordedAt.slice(11, 16);
+  const lastHm = lastRun.recordedAt.slice(11, 16);
+  const centerLabel = `${firstDay} · ${sorted.length.toLocaleString("en-US")} ${countNoun}`;
+
+  if (sorted.length === 1) {
+    return {
+      startLabel: "Baseline",
+      centerLabel,
+      endLabel: `Run ${endRunNumber} (${lastHm} UTC)`,
+    };
+  }
+  if (firstHm !== lastHm) {
+    return {
+      startLabel: `Run ${startRunNumber} (${firstHm} UTC)`,
+      centerLabel,
+      endLabel: `Run ${endRunNumber} (${lastHm} UTC)`,
+    };
+  }
+  return {
+    startLabel: `Run ${startRunNumber}`,
+    centerLabel,
+    endLabel: `Run ${endRunNumber}`,
+  };
+}
+
 export function buildCumulativeSeries(
   scorecard: EfficiencyScorecard,
   connectorId?: string
 ): {
   points: ChartPoint[];
-  startDate: string | null;
-  endDate: string | null;
-  sampledCount: number;
+  startLabel: string;
+  centerLabel: string;
+  endLabel: string;
 } {
   const sorted: RunRecord[] = [...scorecard.recentRuns].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
   const innerWidth = SVG_WIDTH - PAD_X * 2;
   const innerHeight = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
   const bottomY = PAD_TOP + innerHeight;
+  const axisLabels = buildAxisLabels(sorted, scorecard);
 
   if (sorted.length === 0) {
     const maxVal = Math.max(1, scorecard.naiveTokensAvoided, scorecard.actualTokensUsed);
@@ -38,9 +92,7 @@ export function buildCumulativeSeries(
         { x: PAD_X, avoidedY: bottomY, actualY: bottomY, isRepairRun: false },
         { x: PAD_X + innerWidth, avoidedY: Number(endAvoidedY.toFixed(2)), actualY: Number(endActualY.toFixed(2)), isRepairRun: false },
       ],
-      startDate: null,
-      endDate: scorecard.updatedAt.slice(0, 10),
-      sampledCount: scorecard.totalRunsCount,
+      ...axisLabels,
     };
   }
 
@@ -82,9 +134,7 @@ export function buildCumulativeSeries(
 
   return {
     points: [originPoint, ...mappedPoints],
-    startDate: sorted[0]?.recordedAt.slice(0, 10) ?? null,
-    endDate: sorted[sorted.length - 1]?.recordedAt.slice(0, 10) ?? null,
-    sampledCount: sorted.length,
+    ...axisLabels,
   };
 }
 

@@ -77,7 +77,7 @@ describe("<GridlockRepairChangelogWidget /> Timeline, Live Core Pipeline & Inter
       const html = renderToStaticMarkup(
         <GridlockRepairChangelogWidget changelog={snap.changelog} efficiencyScorecard={snap.efficiencyScorecard} apiBaseUrl={apiBaseUrl} />
       );
-      assert.match(html, /<rect[^>]*role="button"[^>]*aria-pressed="true"[^>]*aria-label="Inspect Out-of-Band Repair v1 → v2 \(2026-10-27\)"/);
+      assert.match(html, /<button[^>]*type="button"[^>]*class="gridlock-chart-marker"[^>]*aria-pressed="true"[^>]*aria-label="Inspect Out-of-Band Repair v1 → v2 \(2026-10-27\)"/);
       assert.match(html, /Copy Interaction ID inter_live_heal_v2/);
     } finally {
       await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
@@ -88,7 +88,7 @@ describe("<GridlockRepairChangelogWidget /> Timeline, Live Core Pipeline & Inter
     await withWidgetDom(async ({ window: win, container, root }) => {
       await act(async () => { root.render(<GridlockRepairChangelogWidget {...HealedWithAmortization.args} />); });
       const getTabs = () => Array.from(container.querySelectorAll('[role="tab"]'));
-      const getMarkers = () => Array.from(container.querySelectorAll('rect[role="button"]'));
+      const getMarkers = () => Array.from(container.querySelectorAll("button.gridlock-chart-marker"));
       const getShaAria = () => container.querySelector(".gridlock-inline-meta .gridlock-copy-chip")?.getAttribute("aria-label") ?? "";
       assert.equal(getTabs()[1]?.getAttribute("aria-selected"), "true");
       assert.equal(getMarkers()[1]?.getAttribute("aria-pressed"), "true");

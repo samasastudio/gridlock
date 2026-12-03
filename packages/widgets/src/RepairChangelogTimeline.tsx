@@ -41,9 +41,10 @@ export function RepairChangelogTimelineSection(props: {
   baseId: string;
   changelog: RepairChangelogResponse;
   activeEntry?: RepairChangelogEntry;
+  agenticRunsCount?: number;
   onSelectEntry: (entryId: string) => void;
 }) {
-  const { activeEntry, baseId, changelog, onSelectEntry } = props;
+  const { activeEntry, agenticRunsCount = 0, baseId, changelog, onSelectEntry } = props;
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const entries = changelog.entries;
 
@@ -110,7 +111,12 @@ export function RepairChangelogTimelineSection(props: {
           {changelog.connectorStatus === "healthy" ? (
             <>
               {VERIFIED_CHECK_ICON}
-              <span><strong>100% deterministic uptime</strong> — 0 autonomous selector repairs required on ConnectorConfig <code>v{changelog.activeVersion}</code>.</span>
+              <span>
+                <strong>100% deterministic Connector sweeps</strong>: 0 autonomous selector repairs required on ConnectorConfig <code>v{changelog.activeVersion}</code>{" "}
+                {agenticRunsCount > 0
+                  ? `(${agenticRunsCount.toLocaleString("en-US")} workspace agentic ${agenticRunsCount === 1 ? "run reflects" : "runs reflect"} Stateful Painter Agent turns or other non-connector stages, not failures on this Connector).`
+                  : "(agentic tokens are reserved for Stateful Painter Agent turns and out-of-band repairs)."}
+              </span>
             </>
           ) : (
             <>
