@@ -49,5 +49,7 @@ export {
 export { TimelineFrameStage, type TimelineFrameStageProps } from "./TimelineFrameStage.tsx";
 export { GridlockTimelineWidget, type GridlockTimelineWidgetProps } from "./GridlockTimelineWidget.tsx";
 export { ProjectDossierCard, type ProjectDossierCardProps } from "./ProjectDossierCard.tsx";
+export { FrameTimelineScrubber, type FrameTimelineScrubberProps } from "./FrameTimelineScrubber.tsx";
 export { ObservationTimeline, type ObservationTimelineProps } from "./ObservationTimeline.tsx";
 export { MetricComparisonTable, type MetricComparisonTableProps } from "./MetricComparisonTable.tsx";
+export { ConnectorHealthCard, type ConnectorHealthCardProps } from "./ConnectorHealthCard.tsx";
