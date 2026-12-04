@@ -200,8 +200,7 @@ run_cmd gcloud run jobs deploy "$JOB_NAME" \
   --image="$IMAGE_URI" \
   --region="$GCP_REGION" \
   --service-account="$RUNTIME_SA_EMAIL" \
-  --command=node \
-  --args="scripts/run-cloud-run-job.mjs" \
+  --command=node,scripts/run-cloud-run-job.mjs \
   --tasks=1 \
   --max-retries=0 \
   --task-timeout=1800s \
@@ -241,11 +240,11 @@ run_cmd gcloud scheduler jobs "$SCHEDULER_ACTION" http "$SCHEDULER_JOB_NAME" \
 if [[ "$RUN_BACKFILL" -eq 1 ]]; then
   run_cmd gcloud run jobs execute "$JOB_NAME" \
     --region="$GCP_REGION" \
-    --args="scripts/run-cloud-run-job.mjs,--backfill" \
+    --args="--backfill" \
     --wait \
     --project="$GCP_PROJECT_ID" \
     --quiet
 else
   echo "To run initial historical backfill (2024..2026 eras):"
-  echo "  gcloud run jobs execute ${JOB_NAME} --region=${GCP_REGION} --args=scripts/run-cloud-run-job.mjs,--backfill --wait --project=${GCP_PROJECT_ID}"
+  echo "  gcloud run jobs execute ${JOB_NAME} --region=${GCP_REGION} --args=--backfill --wait --project=${GCP_PROJECT_ID}"
 fi
