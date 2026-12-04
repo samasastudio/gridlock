@@ -78,6 +78,26 @@ const LEGACY_UNSCOPED_WIDGET_STYLE_FILES = new Set([
   "packages/widgets/src/timeline-widget-styles.ts",
 ]);
 
+const LEGACY_SINGLE_LINE_CSS_FILES = new Set([
+  "packages/widgets/src/dossier-styles.ts",
+  "packages/widgets/src/repair-changelog-styles.ts",
+  "packages/widgets/src/timeline-widget-styles.ts",
+]);
+
+const LEGACY_MERGED_ASSERTION_FILES = new Set([
+  "packages/core/test/artifact-bucket-uri.test.ts",
+  "packages/core/test/investigate-filing-cards.test.ts",
+  "packages/core/test/investigate-seam-cards.test.ts",
+  "packages/core/test/tdlr-connector.test.ts",
+  "packages/widgets/test/project-dossier-card.test.tsx",
+  "packages/widgets/test/repair-changelog-timeline.test.tsx",
+  "packages/widgets/test/repair-changelog-widget.test.tsx",
+  "packages/widgets/test/timeline-comparison-stage.test.tsx",
+  "packages/widgets/test/timeline-frame-stage.test.tsx",
+  "packages/widgets/test/timeline-widget-http.test.tsx",
+  "packages/widgets/test/workspace-cards-stories.test.tsx",
+]);
+
 const LEGACY_USE_CASE_HTTP_STATUS_FILES = new Set([
   "packages/core/src/use-cases/branch-illustration.ts",
   "packages/core/src/use-cases/preflight-site-access.ts",
@@ -598,14 +618,37 @@ export function evaluateSourceFileLintRules(relPathRaw, content) {
   }
 
   if (
-    /^packages\/widgets\/src\/.*-styles\.ts$/.test(relPath) &&
-    !LEGACY_UNSCOPED_WIDGET_STYLE_FILES.has(relPath)
+    /^packages\/[^/]+\/test\/.+\.(?:ts|tsx)$/.test(relPath) &&
+    !LEGACY_MERGED_ASSERTION_FILES.has(relPath)
   ) {
     for (const [index, line] of lines.entries()) {
-      if (/var\(--(?:card|muted-foreground|border)\b/.test(line)) {
+      const stripped = stripCommentsAndStrings(line);
+      if (/\bassert\.ok\s*\([^)]*&&/.test(stripped)) {
+        violations.push(
+          `${relPath}:${index + 1}: Avoid merging multiple test assertions with \`&&\` inside \`assert.ok(...)\` — split into single-purpose assertions (CODING_STANDARDS.md §1)`
+        );
+      }
+    }
+  }
+
+  if (/^packages\/widgets\/src\/.*-styles\.ts$/.test(relPath)) {
+    const checkUnscopedVars = !LEGACY_UNSCOPED_WIDGET_STYLE_FILES.has(relPath);
+    const checkSingleLineCss = !LEGACY_SINGLE_LINE_CSS_FILES.has(relPath);
+    for (const [index, line] of lines.entries()) {
+      if (checkUnscopedVars && /var\(--(?:card|muted-foreground|border)\b/.test(line)) {
         violations.push(
           `${relPath}:${index + 1}: Unscoped host CSS variable fallback (--card/--muted-foreground/--border) — derive widget surface tokens from --gridlock-paper and --gridlock-ink (CODING_STANDARDS.md §5)`
         );
+      }
+      if (checkSingleLineCss) {
+        const blockMatch = line.match(/\{([^}\n]*)\}/);
+        const blockBody = blockMatch?.[1] ?? "";
+        const semicolonCount = (blockBody.match(/;/g) ?? []).length;
+        if (blockBody.includes(":") && semicolonCount >= 2) {
+          violations.push(
+            `${relPath}:${index + 1}: Avoid single-line multi-declaration CSS blocks — format one declaration per line (CODING_STANDARDS.md §5)`
+          );
+        }
       }
     }
   }

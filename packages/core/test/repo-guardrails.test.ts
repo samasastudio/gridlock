@@ -544,7 +544,9 @@ describe("Repository Guardrails: RunStageSchema & Unused Slice Exports (Issue #2
       baseRef: "main",
       headRef: "WORKTREE",
     });
-    assert.ok(warn && warn.includes("701/800") && warn.includes("review headroom"));
+    assert.ok(warn);
+    assert.match(warn, /701\/800/);
+    assert.match(warn, /review headroom/);
     assert.equal(
       evaluatePullRequestLineBudgetWarning({ insertions: 500, deletions: 301, baseRef: "main" }),
       null
@@ -586,5 +588,33 @@ describe("Repository Guardrails: RunStageSchema & Unused Slice Exports (Issue #2
       "export function handle(run: () => Promise<void>) {\n  void run().catch(() => {});\n}\n"
     );
     assert.deepEqual(fireAndForget, []);
+  });
+
+  test("rejects single-line multi-declaration CSS in new widget style modules and merged && assertions in new tests (Wave 5.5 Retro)", () => {
+    const singleLineCss = evaluateSourceFileLintRules(
+      "packages/widgets/src/new-card-styles.ts",
+      "export const CSS = `\n.card { display: flex; gap: 1rem; }\n`;\n"
+    );
+    assert.equal(singleLineCss.length, 1);
+    assert.match(singleLineCss[0] ?? "", /single-line multi-declaration CSS/);
+
+    const multiLineCss = evaluateSourceFileLintRules(
+      "packages/widgets/src/new-card-styles.ts",
+      "export const CSS = `\n.card {\n  display: flex;\n  gap: 1rem;\n}\n`;\n"
+    );
+    assert.deepEqual(multiLineCss, []);
+
+    const mergedAssert = evaluateSourceFileLintRules(
+      "packages/widgets/test/new-card.test.tsx",
+      "assert.ok(card && card.textContent?.includes('ok'));\n"
+    );
+    assert.equal(mergedAssert.length, 1);
+    assert.match(mergedAssert[0] ?? "", /Avoid merging multiple test assertions/);
+
+    const splitAssert = evaluateSourceFileLintRules(
+      "packages/widgets/test/new-card.test.tsx",
+      "assert.ok(card);\nassert.match(card.textContent ?? '', /ok/);\n"
+    );
+    assert.deepEqual(splitAssert, []);
   });
 });

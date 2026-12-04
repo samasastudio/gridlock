@@ -36,7 +36,8 @@
     "preverify": "bash ./scripts/ensure-ext4-deps.sh",
     "verify": "node ./scripts/build-widgets-package.mjs && node ./scripts/lint-checks.mjs && node --import ./scripts/tsx-loader.mjs --test --test-concurrency=4 'packages/core/test/*.test.ts' 'packages/widgets/test/*.test.ts' 'packages/widgets/test/*.test.tsx' && node --import ./scripts/tsx-loader.mjs ./scripts/widget-workbench.mjs --smoke-check",
     "prepreview:widgets": "bash ./scripts/ensure-ext4-deps.sh",
-    "preview:widgets": "node --import ./scripts/tsx-loader.mjs ./scripts/widget-workbench.mjs"
+    "preview:widgets": "node --import ./scripts/tsx-loader.mjs ./scripts/widget-workbench.mjs",
+    "capture:workbench": "node ./scripts/capture-workbench.mjs"
   },
   "dependencies": {
     "motion": "^12.6.2",

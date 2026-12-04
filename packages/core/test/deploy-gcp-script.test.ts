@@ -51,7 +51,8 @@ describe("Cloud Run Job Entrypoint & Idempotent GCP Deploy Script (Issue #11 Sli
     assert.match(out, /infra\/gcs-lifecycle\.json/);
     assert.match(out, /firebase deploy --only firestore/);
     assert.match(out, /GEMINI_API_KEY/);
-    assert.match(out, /scripts\/run-cloud-run-job\.mjs/);
+    assert.match(out, /--command=node,scripts\/run-cloud-run-job\.mjs/);
+    assert.match(out, /--args=--backfill/);
     assert.match(out, /--max-retries=0/);
     assert.match(out, /0 14 \* \* 1-5/);
     assert.match(out, /Etc\/UTC/);
