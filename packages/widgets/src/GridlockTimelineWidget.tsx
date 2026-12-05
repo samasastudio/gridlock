@@ -15,7 +15,7 @@ const WIDGET_STYLESHEET_NODE = (
   <style href="gridlock-timeline-widget" precedence="default">{GRIDLOCK_TIMELINE_WIDGET_STYLESHEET}</style>
 );
 const LOADING_PLACEHOLDER_NODE = <TimelineWidgetLoadingPlaceholder />;
-const TIMELINE_TITLE = "Corridor Frame Timeline";
+const TIMELINE_TITLE = "Filing Timeline";
 const TIMELINE_ERROR_PREFIX = "Unable to load Frame Timeline:";
 
 interface TimelineViewOptions {
@@ -59,7 +59,7 @@ function LoadedTimelineDossierContent(props: {
     onSelectIllustration: viewOptions.onSelectIllustration,
   });
   const { effectiveTimeline, orderedNodes, activeNode } = branching;
-  const frameCountLabel = `${orderedNodes.length} ${orderedNodes.length === 1 ? "Generated Illustration" : "Generated Illustrations"}`;
+  const frameCountLabel = `${orderedNodes.length} ${orderedNodes.length === 1 ? "Timeline Update" : "Timeline Updates"}`;
 
   return (
     <>

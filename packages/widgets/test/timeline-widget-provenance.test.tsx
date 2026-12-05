@@ -145,7 +145,7 @@ describe("<GridlockTimelineWidget /> Citations, Disclosures & Ancestor Provenanc
       assert.equal(getLastCopiedText(), seeded.b2.sha256);
 
       const turn1HopBtn = container.querySelector(".gridlock-provenance-hops")?.querySelector("button")!;
-      assert.match(turn1HopBtn.textContent ?? "", /^Turn 1 · /);
+      assert.match(turn1HopBtn.textContent ?? "", new RegExp(`· ${seeded.t1.interactionId}$`));
       await act(async () => {
         turn1HopBtn.click();
       });

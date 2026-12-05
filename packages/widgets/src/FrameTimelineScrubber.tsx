@@ -67,7 +67,7 @@ function FrameTimelineScrubberContent(props: {
     initialIllustrationId,
   });
   const frameCountLabel = `${orderedNodes.length} ${
-    orderedNodes.length === 1 ? "Generated Illustration" : "Generated Illustrations"
+    orderedNodes.length === 1 ? "Timeline Update" : "Timeline Updates"
   }`;
 
   const handleSelectIllustration = (illustrationId: string) => {
@@ -83,7 +83,7 @@ function FrameTimelineScrubberContent(props: {
       <header className="gridlock-repair-header">
         <DossierTitle
           baseId={baseId}
-          title="Corridor Frame Timeline"
+          title="Filing Timeline"
           connectorId={timeline.timelineId}
         />
         <div className="gridlock-header-controls">
@@ -151,7 +151,7 @@ export function FrameTimelineScrubber(props: FrameTimelineScrubberProps) {
         {!parsed.success ? (
           <DossierErrorShell
             baseId={baseId}
-            title="Corridor Frame Timeline"
+            title="Filing Timeline"
             errorPrefix="Malformed FrameTimelineScrubber props:"
             message={parsed.error.issues[0]?.message ?? "Invalid frame timeline payload"}
           />

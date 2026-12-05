@@ -157,7 +157,7 @@ describe("<GridlockTimelineWidget /> Scenario Branch Mineral Error Alerts (Ticke
           await waitForDom(() => container.querySelector('[data-error-status="429"]') !== null);
           assertFailureState({
             status: "429",
-            prefix: "Scenario Branch quota reached (HTTP 429):",
+            prefix: "What-if preview quota reached (HTTP 429):",
             detail: /Branch quota exceeded for timeline/,
             draft: validDraft,
             ariaInvalid: "false",
@@ -180,7 +180,7 @@ describe("<GridlockTimelineWidget /> Scenario Branch Mineral Error Alerts (Ticke
           await waitForDom(() => container.querySelector('[data-error-status="500"]') !== null);
           assertFailureState({
             status: "500",
-            prefix: "Stateful Painter unavailable (HTTP 500):",
+            prefix: "Illustration service unavailable (HTTP 500):",
             detail: /Stored GeneratedIllustration timeline record failed runtime schema validation/,
             draft: validDraft,
             ariaInvalid: "false",
@@ -199,7 +199,7 @@ describe("<GridlockTimelineWidget /> Scenario Branch Mineral Error Alerts (Ticke
           await waitForDom(() => container.querySelector('[data-error-status="network"]') !== null);
           assertFailureState({
             status: "network",
-            prefix: "Scenario Branch request failed:",
+            prefix: "What-if preview request failed:",
             detail: /fetch failed|ECONNREFUSED/i,
             draft: validDraft,
             ariaInvalid: "false",

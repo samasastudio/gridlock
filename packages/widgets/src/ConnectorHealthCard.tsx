@@ -77,7 +77,7 @@ function ConnectorHealthContent(props: {
       <header className="gridlock-repair-header">
         <DossierTitle
           baseId={baseId}
-          title="Connector Health & Efficiency"
+          title="Scraper Health & Cost Savings"
           connectorId={changelog.connectorId}
         />
         <div className="gridlock-header-controls">
@@ -139,7 +139,7 @@ export function ConnectorHealthCard(props: ConnectorHealthCardProps) {
         {!parsed.success ? (
           <DossierErrorShell
             baseId={baseId}
-            title="Connector Health & Efficiency"
+            title="Scraper Health & Cost Savings"
             errorPrefix="Malformed ConnectorHealthCard props:"
             message={parsed.error.issues[0]?.message ?? "Invalid connector health payload"}
           />

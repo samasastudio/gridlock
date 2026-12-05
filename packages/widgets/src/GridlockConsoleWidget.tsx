@@ -21,11 +21,11 @@ export interface GridlockConsoleWidgetProps {
   ref?: Ref<HTMLElement>;
 }
 
-const CONSOLE_TITLE = "Corridor Investigation Console";
+const CONSOLE_TITLE = "Filing Explorer";
 const DEFAULT_STARTER_QUERIES: readonly string[] = [
   "Compare the largest Texas data center filings by estimated cost and footprint",
-  "Show the corridor illustration timeline and recent filing observations",
-  "Inspect TDLR connector health, deterministic efficiency, and repair status",
+  "Show the filing timeline illustrations and recent filing updates",
+  "Inspect TDLR scraper health, deterministic efficiency, and repair status",
 ];
 
 const LOADING_PLACEHOLDER_NODE = (
@@ -153,13 +153,13 @@ export function GridlockConsoleWidget(props: GridlockConsoleWidgetProps) {
             density="compact"
             apiBaseUrl={apiBaseUrl}
             assetUrlOverrides={assetUrlOverrides}
-            emptyTitle="No Matching Corridor Records"
-            emptyMessage="No verified TDLR filings, corridor illustrations, or connector records matched this query."
+            emptyTitle="No Matching Records"
+            emptyMessage="No verified TDLR filings, timeline illustrations, or scraper health records matched this question."
           />
         ) : staticOrPromiseError !== null ? null : (
           <div className="gridlock-console-starters" data-console-idle="true">
             <p className="gridlock-console-starters-heading">
-              Starter investigations (0 tokens until submitted)
+              Try a question (0 AI tokens until you click)
             </p>
             <div className="gridlock-console-starter-list">
               {resolvedStarters.map((starter) => (

@@ -4,7 +4,12 @@ import type { FrameTimelineEdge, FrameTimelineNode } from "@samasastudio/gridloc
 import { DossierStatusBadge, EDITORIAL_EASE, RELIEF_RETICLE_ICON } from "./DossierPrimitives.tsx";
 import { TimelineLightboxDialog } from "./TimelineLightboxDialog.tsx";
 import { buildIllustrationAssetUrl } from "./frame-timeline-client.ts";
-import { formatFrameAltText, resolveCanonicalBaselineNode } from "./frame-timeline-model.ts";
+import {
+  formatEpistemicDisplayLabel,
+  formatFrameAltText,
+  formatTimelineDateLabel,
+  resolveCanonicalBaselineNode,
+} from "./frame-timeline-model.ts";
 
 export interface TimelineComparisonStageProps {
   nodes: readonly FrameTimelineNode[];
@@ -62,11 +67,14 @@ function TimelineViewportFrame(props: {
       data-comparison-slot={props.comparisonSlot}
     >
       <figcaption className="gridlock-timeline-meta-bar">
-        <DossierStatusBadge tone={plate.isBranch ? "alert" : "healthy"} label={plate.epistemicLabel} />
+        <DossierStatusBadge
+          tone={plate.isBranch ? "alert" : "healthy"}
+          label={formatEpistemicDisplayLabel(plate.epistemicLabel)}
+        />
         <span className="gridlock-timeline-turn-stamp">
-          <span>Turn {plate.turnNumber}</span>
-          <span aria-hidden="true"> · </span>
-          <time dateTime={plate.createdAt}>{plate.createdAt.slice(0, 10)}</time>
+          <time dateTime={props.node.filingDateRange?.latest ?? plate.createdAt}>
+            {formatTimelineDateLabel(props.node)}
+          </time>
           <span aria-hidden="true"> · </span>
           <code>{plate.illustrationId}</code>
         </span>
@@ -75,7 +83,7 @@ function TimelineViewportFrame(props: {
         <button
           type="button"
           className="gridlock-timeline-img-btn"
-          aria-label={`Inspect full-resolution Generated Illustration — Turn ${plate.turnNumber} (${plate.illustrationId})`}
+          aria-label={`Inspect full-resolution illustration for ${formatTimelineDateLabel(props.node)} (${plate.illustrationId})`}
           onClick={(event) => props.onZoomRequest?.(props.node, event.currentTarget)}
         >
           <motion.img
@@ -215,7 +223,7 @@ export function TimelineComparisonStage(props: TimelineComparisonStageProps) {
     <>
       <div className="gridlock-timeline-compare-bar">
         <span className="gridlock-timeline-compare-context">
-          <span>Baseline · Turn {baselineNode.plate.turnNumber}</span>
+          <span>Actual · {formatTimelineDateLabel(baselineNode)}</span>
           <span aria-hidden="true"> · </span>
           <code>{baselineNode.plate.illustrationId}</code>
         </span>
@@ -225,7 +233,7 @@ export function TimelineComparisonStage(props: TimelineComparisonStageProps) {
           aria-pressed={props.isComparing}
           onClick={() => props.onToggleCompare(!props.isComparing)}
         >
-          Compare with Canonical
+          Compare with Actual
         </button>
       </div>
       {props.isComparing ? (
@@ -233,7 +241,7 @@ export function TimelineComparisonStage(props: TimelineComparisonStageProps) {
           className="gridlock-timeline-comparison-grid"
           data-timeline-comparison="split"
           role="group"
-          aria-label="Canonical Milestone versus Scenario Branch comparison"
+          aria-label="Actual filing versus what-if preview comparison"
         >
           <TimelineViewportFrame
             node={baselineNode}
