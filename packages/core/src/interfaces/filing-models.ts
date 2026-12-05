@@ -84,6 +84,7 @@ export const ProjectSchema = z.object({
   typeOfWork: z.string().min(1),
   scopeOfWork: z.string().min(1),
   currentStatus: z.string().min(1),
+  filedOn: IsoCalendarDateSchema.optional(),
   startDate: IsoCalendarDateSchema,
   completionDate: IsoCalendarDateSchema,
   latestRawCaptureHash: Sha256HashSchema,

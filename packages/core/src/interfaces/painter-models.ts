@@ -6,7 +6,11 @@ import {
   SCENARIO_BRANCH_WATERMARK,
 } from "./constants.ts";
 import { ObservationSchema } from "./filing-models.ts";
-import { Sha256HashSchema, TdlrProjectNumberSchema } from "./primitives.ts";
+import {
+  IsoCalendarDateSchema,
+  Sha256HashSchema,
+  TdlrProjectNumberSchema,
+} from "./primitives.ts";
 
 const SafeSegmentIdSchema = z.string().regex(/^(?!\.\.?$)[^\s/]+$/);
 
@@ -126,12 +130,30 @@ export const TimelineSourceCitationSchema = z.object({
 
 export type TimelineSourceCitation = z.infer<typeof TimelineSourceCitationSchema>;
 
+export const FilingDateRangeSchema = z
+  .object({
+    earliest: IsoCalendarDateSchema,
+    latest: IsoCalendarDateSchema,
+  })
+  .superRefine((range, ctx) => {
+    if (range.earliest > range.latest) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["latest"],
+        message: "filingDateRange.latest must be on or after earliest",
+      });
+    }
+  });
+
+export type FilingDateRange = z.infer<typeof FilingDateRangeSchema>;
+
 export const FrameTimelineNodeSchema = z
   .object({
     plate: GeneratedIllustrationSchema,
     assetPath: z.string().startsWith("/api/illustrations/assets/").endsWith(".webp"),
     triggeringObservations: z.array(ObservationSchema),
     rawCaptures: z.array(TimelineSourceCitationSchema),
+    filingDateRange: FilingDateRangeSchema.optional(),
   })
   .superRefine((node, ctx) => {
     const expectedPath = `/api/illustrations/assets/${encodeURIComponent(node.plate.illustrationId)}.webp`;

@@ -6,7 +6,9 @@ import {
   FrameTimelineResponseSchema,
   GeneratedIllustrationSchema,
   ObservationSchema,
+  ProjectSchema,
   RawCaptureSchema,
+  type FilingDateRange,
   type FrameTimelineEdge,
   type FrameTimelineNode,
   type FrameTimelineResponse,
@@ -36,7 +38,10 @@ export type GetGeneratedIllustrationAssetResult =
 
 type TimelineRepo = Pick<
   GridlockRepository,
-  "listGeneratedIllustrationsByTimeline" | "listObservationsByProject" | "getRawCaptureByHash"
+  | "listGeneratedIllustrationsByTimeline"
+  | "listObservationsByProject"
+  | "getRawCaptureByHash"
+  | "getProjectByNumber"
 >;
 
 const timelineErr = (message: string) => ({
@@ -54,7 +59,7 @@ export async function hydrateTimelineNodes(
   plates: readonly GeneratedIllustration[],
   repository: Pick<
     GridlockRepository,
-    "listObservationsByProject" | "getRawCaptureByHash"
+    "listObservationsByProject" | "getRawCaptureByHash" | "getProjectByNumber"
   >,
   now: Date
 ): Promise<
@@ -64,7 +69,7 @@ export async function hydrateTimelineNodes(
   const uniqueProjects = Array.from(new Set(plates.flatMap((plate) => plate.projectNumbers)));
   const uniqueHashes = Array.from(new Set(plates.flatMap((plate) => plate.rawCaptureHashes)));
 
-  const [obsLists, rawArtifacts] = await Promise.all([
+  const [obsLists, rawArtifacts, rawProjects] = await Promise.all([
     Promise.all(
       uniqueProjects.map(async (projectNumber) => ({
         projectNumber,
@@ -75,6 +80,12 @@ export async function hydrateTimelineNodes(
       uniqueHashes.map(async (sha256) => ({
         sha256,
         raw: await repository.getRawCaptureByHash(sha256),
+      }))
+    ),
+    Promise.all(
+      uniqueProjects.map(async (projectNumber) => ({
+        projectNumber,
+        raw: await repository.getProjectByNumber(projectNumber),
       }))
     ),
   ]);
@@ -127,6 +138,36 @@ export async function hydrateTimelineNodes(
     })
   );
 
+  const parsedProjects = rawProjects
+    .filter((entry) => entry.raw !== null && entry.raw !== undefined)
+    .map(({ projectNumber, raw }) => ({ projectNumber, result: ProjectSchema.safeParse(raw) }));
+  if (
+    parsedProjects.some(
+      ({ projectNumber, result }) => !result.success || result.data.projectNumber !== projectNumber
+    )
+  ) {
+    return timelineErr("Stored Project record failed runtime schema validation");
+  }
+
+  const projectDateByNumber = new Map<string, string>(
+    parsedProjects.flatMap(({ projectNumber, result }) =>
+      result.success ? [[projectNumber, result.data.filedOn ?? result.data.startDate] as const] : []
+    )
+  );
+
+  const resolveFilingDateRange = (
+    projectNumbers: readonly string[]
+  ): FilingDateRange | undefined => {
+    const dates = projectNumbers
+      .flatMap((projectNumber) => {
+        const date = projectDateByNumber.get(projectNumber);
+        return date ? [date] : [];
+      })
+      .sort((a, b) => a.localeCompare(b));
+    if (dates.length === 0) return undefined;
+    return { earliest: dates[0]!, latest: dates[dates.length - 1]! };
+  };
+
   const parsedNodes = plates.map((plate) => {
     const projectSet = new Set(plate.projectNumbers);
     const triggeringObservations = Array.from(
@@ -139,11 +180,13 @@ export async function hydrateTimelineNodes(
       const citation = citations.get(hash);
       return citation ? [citation] : [];
     });
+    const filingDateRange = resolveFilingDateRange(plate.projectNumbers);
     return FrameTimelineNodeSchema.safeParse({
       plate,
       assetPath: `/api/illustrations/assets/${encodeURIComponent(plate.illustrationId)}.webp`,
       triggeringObservations,
       rawCaptures,
+      ...(filingDateRange ? { filingDateRange } : {}),
     });
   });
 
