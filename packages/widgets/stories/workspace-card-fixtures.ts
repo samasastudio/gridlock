@@ -3,16 +3,23 @@ import {
   CitedProjectSchema,
   type CitedObservation,
   type CitedProject,
-  type MetricComparisonTableNode,
-  type ObservationTimelineNode,
   type Project,
-  type ProjectDossierCardNode,
+  type WorkspaceCardNode,
 } from "@samasastudio/gridlock-core/schemas";
+import { CanonicalAndBranchTimeline } from "./GridlockTimelineWidget.stories.tsx";
+import {
+  HealedWithAmortization,
+  SelectorAnomalyDegraded,
+} from "./GridlockRepairChangelogWidget.stories.tsx";
 
-export type WorkspacePreviewNode =
-  | ProjectDossierCardNode
-  | ObservationTimelineNode
-  | MetricComparisonTableNode;
+export type WorkspacePreviewNode = WorkspaceCardNode;
+
+export const STORY_FRAME_TIMELINE = CanonicalAndBranchTimeline.args.timeline!;
+export const STORY_FRAME_ASSET_OVERRIDES = CanonicalAndBranchTimeline.args.assetUrlOverrides;
+export const STORY_HEALTHY_CHANGELOG = HealedWithAmortization.args.changelog!;
+export const STORY_HEALTHY_SCORECARD = HealedWithAmortization.args.efficiencyScorecard!;
+export const STORY_DEGRADED_CHANGELOG = SelectorAnomalyDegraded.args.changelog!;
+export const STORY_DEGRADED_SCORECARD = SelectorAnomalyDegraded.args.efficiencyScorecard!;
 
 const HASH_COMPUTE_T1 = "1".repeat(64);
 const HASH_SUBSTATION_T1 = "2".repeat(64);
@@ -194,6 +201,12 @@ export const DEFAULT_BRIEF_NODES: readonly WorkspacePreviewNode[] = [
     citedProject: STORY_COMPUTE_CAMPUS_PROJECT,
   },
   {
+    nodeId: "brief-frame-scrubber",
+    component: "FrameTimelineScrubber",
+    timeline: STORY_FRAME_TIMELINE,
+    initialIllustrationId: "plate_corridor_t2",
+  },
+  {
     nodeId: "brief-corridor-timeline",
     component: "ObservationTimeline",
     projectNumbers: ["TABS2027003697", "TABS2027004112"],
@@ -207,5 +220,11 @@ export const DEFAULT_BRIEF_NODES: readonly WorkspacePreviewNode[] = [
       STORY_SUBSTATION_YARD_PROJECT,
       STORY_LOGISTICS_SHELL_PROJECT,
     ],
+  },
+  {
+    nodeId: "brief-connector-health",
+    component: "ConnectorHealthCard",
+    changelog: STORY_HEALTHY_CHANGELOG,
+    scorecard: STORY_HEALTHY_SCORECARD,
   },
 ];

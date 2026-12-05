@@ -317,7 +317,12 @@ const GRIDLOCK_WORKSPACE_CARD_STYLESHEET = `@layer gridlock-widgets {
   :where(.gridlock-dossier-surface) :where(.gridlock-workspace-card:not([data-gridlock-density="comfortable"])) :where(.gridlock-timeline-rail) {
     gap: 1.05rem;
   }
-}`;
+  .gridlock-workspace-card[data-gridlock-density="compact"] :where(.gridlock-changelog-section),
+  .gridlock-dossier-surface .gridlock-workspace-card:not([data-gridlock-density="comfortable"]) :where(.gridlock-changelog-section) {
+    margin-block-start: 1.25rem;
+    padding-block-start: 1rem;
+  }
+} `;
 
 export const WORKSPACE_CARD_STYLESHEET_NODE = createElement(
   Fragment,

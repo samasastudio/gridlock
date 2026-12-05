@@ -11,11 +11,14 @@ import { unwrapGridlockCascadeLayers, withWidgetDom } from "./helpers/dom-harnes
 
 const {
   CohortMetricComparison,
+  DegradedConnectorHealth,
   EmptyComparisonTable,
   EmptyTimeline,
   InvestigativeBriefDiurnal,
   InvestigativeBriefNocturnal,
   MultiProjectObservationTimeline,
+  StandaloneConnectorHealth,
+  StandaloneFrameTimelineScrubber,
   StandaloneProjectDossier,
 } = workspaceCardsStories;
 
@@ -44,7 +47,7 @@ describe("GridlockWorkspaceCards CSF3 Stories, Browser Boundary & Co-Mount Parit
     });
   });
 
-  test("CSF3 story suite exports exact 7 stories, renders Live API and empty-brief fallbacks cleanly, and keeps disclosures closed", () => {
+  test("CSF3 story suite exports exact 10 stories, renders Live API and empty-brief fallbacks cleanly, and keeps disclosures closed", () => {
     const StoryComponent = workspaceCardsMeta.component;
     const namedStoryKeys = Object.keys(workspaceCardsStories)
       .filter((key) => key !== "default")
@@ -52,11 +55,14 @@ describe("GridlockWorkspaceCards CSF3 Stories, Browser Boundary & Co-Mount Parit
 
     assert.deepEqual(namedStoryKeys, [
       "CohortMetricComparison",
+      "DegradedConnectorHealth",
       "EmptyComparisonTable",
       "EmptyTimeline",
       "InvestigativeBriefDiurnal",
       "InvestigativeBriefNocturnal",
       "MultiProjectObservationTimeline",
+      "StandaloneConnectorHealth",
+      "StandaloneFrameTimelineScrubber",
       "StandaloneProjectDossier",
     ]);
 
@@ -65,8 +71,10 @@ describe("GridlockWorkspaceCards CSF3 Stories, Browser Boundary & Co-Mount Parit
     );
     assert.match(briefDiurnalHtml, /<article[^>]*class="gridlock-dossier-surface"[^>]*data-gridlock-theme="diurnal"/);
     assert.match(briefDiurnalHtml, /data-workspace-card="ProjectDossierCard"/);
+    assert.match(briefDiurnalHtml, /data-workspace-card="FrameTimelineScrubber"/);
     assert.match(briefDiurnalHtml, /data-workspace-card="ObservationTimeline"/);
     assert.match(briefDiurnalHtml, /data-workspace-card="MetricComparisonTable"/);
+    assert.match(briefDiurnalHtml, /data-workspace-card="ConnectorHealthCard"/);
     assert.match(briefDiurnalHtml, /<article[^>]*><header(?![^>]*gridlock-repair-header)(?![^>]*border)/);
     assert.doesNotMatch(briefDiurnalHtml, /<details[^>]*open/);
 
@@ -87,10 +95,12 @@ describe("GridlockWorkspaceCards CSF3 Stories, Browser Boundary & Co-Mount Parit
     );
     assert.match(liveFallbackHtml, /data-source-mode="live-fallback"/);
     assert.match(liveFallbackHtml, /data-gridlock-theme="nocturnal"/);
-    assert.match(liveFallbackHtml, /3 verified workspace cards/);
+    assert.match(liveFallbackHtml, /5 verified workspace cards/);
     assert.match(liveFallbackHtml, /data-workspace-card="ProjectDossierCard"/);
+    assert.match(liveFallbackHtml, /data-workspace-card="FrameTimelineScrubber"/);
     assert.match(liveFallbackHtml, /data-workspace-card="ObservationTimeline"/);
     assert.match(liveFallbackHtml, /data-workspace-card="MetricComparisonTable"/);
+    assert.match(liveFallbackHtml, /data-workspace-card="ConnectorHealthCard"/);
     assert.doesNotMatch(liveFallbackHtml, /<details[^>]*open/);
 
     const dossierHtml = renderToStaticMarkup(
@@ -125,6 +135,21 @@ describe("GridlockWorkspaceCards CSF3 Stories, Browser Boundary & Co-Mount Parit
     );
     assert.match(emptyComparisonHtml, /data-empty-comparison="true"/);
     assert.doesNotMatch(emptyComparisonHtml, /<table/);
+
+    const scrubberHtml = renderToStaticMarkup(
+      <StoryComponent {...StandaloneFrameTimelineScrubber.args} />
+    );
+    assert.match(scrubberHtml, /data-workspace-card="FrameTimelineScrubber"/);
+
+    const healthHtml = renderToStaticMarkup(
+      <StoryComponent {...StandaloneConnectorHealth.args} />
+    );
+    assert.match(healthHtml, /data-workspace-card="ConnectorHealthCard"/);
+
+    const degradedHealthHtml = renderToStaticMarkup(
+      <StoryComponent {...DegradedConnectorHealth.args} />
+    );
+    assert.match(degradedHealthHtml, /Degraded Connector State:/);
   });
 
   test("Co-mounting InvestigativeBriefDiurnal ahead of Plate and Repair widgets deduplicates <style> and preserves nested workspace framing", async () => {
@@ -141,7 +166,7 @@ describe("GridlockWorkspaceCards CSF3 Stories, Browser Boundary & Co-Mount Parit
         );
       });
 
-      assert.equal(container.querySelectorAll("[data-workspace-card]").length, 3);
+      assert.equal(container.querySelectorAll("[data-workspace-card]").length, 5);
       assert.ok(container.querySelector(".gridlock-timeline-viewport"));
       assert.ok(container.querySelector(".gridlock-chart-frame"));
 
