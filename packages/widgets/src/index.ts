@@ -67,3 +67,7 @@ export {
   type SubmitInvestigationPlanOptions,
   type SubmitInvestigationPlanResult,
 } from "./investigate-client.ts";
+export {
+  GridlockConsoleWidget,
+  type GridlockConsoleWidgetProps,
+} from "./GridlockConsoleWidget.tsx";
