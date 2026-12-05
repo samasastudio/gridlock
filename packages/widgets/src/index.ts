@@ -61,3 +61,9 @@ export {
   WorkspaceLayoutRenderer,
   type WorkspaceLayoutRendererProps,
 } from "./WorkspaceLayoutRenderer.tsx";
+export {
+  buildInvestigatePlanUrl,
+  submitInvestigationPlan,
+  type SubmitInvestigationPlanOptions,
+  type SubmitInvestigationPlanResult,
+} from "./investigate-client.ts";
