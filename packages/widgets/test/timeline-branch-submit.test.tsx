@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import {
-  FrameTimelineResponseSchema,
-  SCENARIO_BRANCH_WATERMARK,
-} from "@samasastudio/gridlock-core";
+import { FrameTimelineResponseSchema } from "@samasastudio/gridlock-core";
 import { GridlockTimelineWidget } from "../src/index.ts";
 import { setTextareaValue, waitForDom, withWidgetDom } from "./helpers/dom-harness.ts";
 import {
@@ -53,7 +50,7 @@ describe("<GridlockTimelineWidget /> Scenario Branch Submission & Auto-Compare (
     const liveComposerHtml = renderToStaticMarkup(
       <GridlockTimelineWidget timeline={seeded.timeline} apiBaseUrl="" />
     );
-    assert.match(liveComposerHtml, /<textarea[^>]*placeholder="[^"]*(?:345kV|Texas|Red Oak|ERCOT|corridor)[^"]*"/);
+    assert.match(liveComposerHtml, /<textarea[^>]*placeholder="[^"]*(?:substation|chilled-water|300MW)[^"]*"/);
     assert.match(liveComposerHtml, /class="gridlock-timeline-branch-counter"[^>]*aria-live="polite"/);
   });
 
@@ -77,7 +74,7 @@ describe("<GridlockTimelineWidget /> Scenario Branch Submission & Auto-Compare (
           assert.equal(getSubmit().disabled, true);
           assert.match(
             getTextarea().getAttribute("placeholder") ?? "",
-            /345kV|Texas|Red Oak|ERCOT|corridor/i
+            /substation|chilled-water|300MW/i
           );
 
           await act(async () => {
@@ -132,7 +129,7 @@ describe("<GridlockTimelineWidget /> Scenario Branch Submission & Auto-Compare (
           assert.equal(getForm().getAttribute("aria-busy"), "true");
           assert.equal(getTextarea().disabled, true);
           assert.equal(getSubmit().disabled, true);
-          assert.equal(getSubmit().textContent, "Painting Scenario Branch…");
+          assert.equal(getSubmit().textContent, "Generating Preview…");
 
           await act(async () => {
             readTimelineTabs(container)[0]!.click();
@@ -141,9 +138,9 @@ describe("<GridlockTimelineWidget /> Scenario Branch Submission & Auto-Compare (
             container.querySelector(".gridlock-timeline-viewport")?.getAttribute("data-illustration-id"),
             seeded.t1.illustrationId
           );
-          assert.equal(
-            container.querySelector(".gridlock-timeline-branch-target")?.textContent,
-            `Forking Turn 2 · ${seeded.t2.interactionId}`
+          assert.match(
+            container.querySelector(".gridlock-timeline-branch-target")?.textContent ?? "",
+            new RegExp(`^Based on .+ · ${seeded.t2.interactionId}$`)
           );
 
           await act(async () => {
@@ -166,7 +163,7 @@ describe("<GridlockTimelineWidget /> Scenario Branch Submission & Auto-Compare (
           );
           assert.match(
             container.querySelector('[data-comparison-slot="branch"]')?.textContent ?? "",
-            new RegExp(SCENARIO_BRANCH_WATERMARK)
+            /What-If Preview \(Unverified\)/
           );
           assert.equal(container.querySelectorAll(".gridlock-provenance-hops li").length, 3);
 

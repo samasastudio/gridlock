@@ -3,7 +3,7 @@ import { Buffer } from "node:buffer";
 import { execFileSync } from "node:child_process";
 import { describe, test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { isWebpBuffer, SCENARIO_BRANCH_WATERMARK } from "@samasastudio/gridlock-core";
+import { isWebpBuffer } from "@samasastudio/gridlock-core";
 import { GridlockTimelineWidget } from "../src/index.ts";
 import timelineWidgetMeta, * as timelineStories from "../stories/GridlockTimelineWidget.stories.tsx";
 
@@ -69,23 +69,23 @@ describe("<GridlockTimelineWidget /> CSF3 Stories & Browser Boundary (Ticket #34
     assert.match(canonicalHtml, /sha256:bbbbbbbbbbbb/);
     assert.match(canonicalHtml, /tdlr-tabs filing/);
     assert.match(canonicalHtml, /90d TTL archived/);
-    assert.match(canonicalHtml, /Inspect Stateful Painter provenance \(2 turns\)/);
+    assert.match(canonicalHtml, /Image generation history \(2 updates\)/);
 
     const branchHtml = renderToStaticMarkup(<StoryComponent {...ScenarioBranchSelected.args} />);
-    assert.match(branchHtml, new RegExp(SCENARIO_BRANCH_WATERMARK));
-    assert.match(branchHtml, /Inspect Stateful Painter provenance \(3 turns\)/);
+    assert.match(branchHtml, /What-If Preview \(Unverified\)/);
+    assert.match(branchHtml, /Image generation history \(3 updates\)/);
     assert.match(branchHtml, /re-bootstrapped from parent WebP/);
 
     const singleHtml = renderToStaticMarkup(<StoryComponent {...SingleFrameBootstrap.args} />);
-    assert.match(singleHtml, /1 Generated Illustration(?!s)/);
-    assert.match(singleHtml, /Inspect Stateful Painter provenance \(1 turn\)/);
+    assert.match(singleHtml, /1 Timeline Update(?!s)/);
+    assert.match(singleHtml, /Image generation history \(1 update\)/);
 
     const emptyHtml = renderToStaticMarkup(<StoryComponent {...EmptyFrameTimeline.args} />);
     assert.match(emptyHtml, /data-empty-timeline="true"/);
 
     const fallbackHtml = renderToStaticMarkup(<StoryComponent {...BrokenAssetFallback.args} />);
     assert.match(fallbackHtml, /data-illustration-fallback="true"/);
-    assert.match(fallbackHtml, /Inspect Stateful Painter provenance \(2 turns\)/);
+    assert.match(fallbackHtml, /Image generation history \(2 updates\)/);
 
     const nocturnalHtml = renderToStaticMarkup(<StoryComponent {...NocturnalTheme.args} />);
     assert.match(nocturnalHtml, /data-gridlock-theme="nocturnal"/);
@@ -93,8 +93,8 @@ describe("<GridlockTimelineWidget /> CSF3 Stories & Browser Boundary (Ticket #34
     const multiHopHtml = renderToStaticMarkup(
       <StoryComponent {...MultiHopBranchComparison.args} />
     );
-    assert.match(multiHopHtml, /Compare with Canonical/);
-    assert.match(multiHopHtml, /Inspect Stateful Painter provenance \(4 turns\)/);
+    assert.match(multiHopHtml, /Compare with Actual/);
+    assert.match(multiHopHtml, /Image generation history \(4 updates\)/);
     assert.doesNotMatch(multiHopHtml, /<textarea/);
   });
 });

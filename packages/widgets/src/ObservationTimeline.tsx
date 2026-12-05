@@ -113,7 +113,7 @@ function ObservationTimelineContent(props: {
       <header className="gridlock-repair-header">
         <DossierTitle
           baseId={baseId}
-          title="Filing Observation Trajectory"
+          title="Filing History"
           connectorId={projectNumbers.length === 1 ? projectNumbers[0] : undefined}
         />
         <div className="gridlock-header-controls">
@@ -195,7 +195,7 @@ export function ObservationTimeline(props: ObservationTimelineProps) {
         {!parsed.success ? (
           <DossierErrorShell
             baseId={baseId}
-            title="Filing Observation Trajectory"
+            title="Filing History"
             errorPrefix="Malformed ObservationTimeline props:"
             message={parsed.error.issues[0]?.message ?? "Invalid observation timeline payload"}
           />

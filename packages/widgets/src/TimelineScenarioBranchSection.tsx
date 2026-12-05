@@ -4,10 +4,11 @@ import {
   type FrameTimelineNode,
 } from "@samasastudio/gridlock-core/schemas";
 import { ALERT_TRIANGLE_ICON } from "./DossierPrimitives.tsx";
+import { formatTimelineDateLabel } from "./frame-timeline-model.ts";
 import type { TimelineBranchAlert } from "./useTimelineBranching.ts";
 
 const SCENARIO_PROMPT_PLACEHOLDER =
-  "e.g., Model +300MW 345kV substation bay and chilled-water plant north of Red Oak";
+  "e.g., Add a 300MW substation and chilled-water plant to this site";
 
 export interface TimelineScenarioBranchSectionProps {
   baseId: string;
@@ -29,18 +30,18 @@ function formatBranchAlertPrefix(error: TimelineBranchAlert): string {
   }
 
   if (error.statusCode === 429) {
-    return "Scenario Branch quota reached (HTTP 429):";
+    return "What-if preview quota reached (HTTP 429):";
   }
 
   if (error.statusCode !== undefined && error.statusCode >= 500) {
-    return `Stateful Painter unavailable (HTTP ${error.statusCode}):`;
+    return `Illustration service unavailable (HTTP ${error.statusCode}):`;
   }
 
   if (error.statusCode !== undefined) {
-    return `Scenario Branch rejected (HTTP ${error.statusCode}):`;
+    return `What-if preview rejected (HTTP ${error.statusCode}):`;
   }
 
-  return "Scenario Branch request failed:";
+  return "What-if preview request failed:";
 }
 
 export function TimelineScenarioBranchSection(props: TimelineScenarioBranchSectionProps) {
@@ -97,16 +98,16 @@ export function TimelineScenarioBranchSection(props: TimelineScenarioBranchSecti
     >
       <div className="gridlock-timeline-branch-head">
         <h4 id={headingId} className="gridlock-section-heading">
-          Scenario Branch
+          What-If Preview
         </h4>
         <span className="gridlock-timeline-branch-target">
-          <span>{`Forking Turn ${activeNode.plate.turnNumber}`}</span>
+          <span>{`Based on ${formatTimelineDateLabel(activeNode)}`}</span>
           <span aria-hidden="true"> · </span>
           <code>{activeNode.plate.interactionId}</code>
         </span>
       </div>
       <label htmlFor={promptId} className="gridlock-timeline-branch-label">
-        What-if corridor scenario prompt
+        Describe a hypothetical change to preview
       </label>
       <textarea
         id={promptId}
@@ -136,7 +137,7 @@ export function TimelineScenarioBranchSection(props: TimelineScenarioBranchSecti
           className="gridlock-action-btn gridlock-timeline-branch-submit"
           disabled={!canSubmit}
         >
-          {isSubmitting ? "Painting Scenario Branch…" : "Fork Scenario Branch"}
+          {isSubmitting ? "Generating Preview…" : "Preview Change"}
         </button>
       </div>
       {error !== null ? (

@@ -3,7 +3,13 @@ import { MotionConfig, motion } from "motion/react";
 import type { FrameTimelineEdge, FrameTimelineNode } from "@samasastudio/gridlock-core/schemas";
 import { RELIEF_RETICLE_ICON } from "./DossierPrimitives.tsx";
 import { TimelineComparisonStage } from "./TimelineComparisonStage.tsx";
-import { buildTimelineTurnLabels, buildTimelineTurnSublabel, orderTimelineNodes, resolveStageActiveNode } from "./frame-timeline-model.ts";
+import {
+  buildTimelineTurnLabels,
+  buildTimelineTurnSublabel,
+  formatTimelineDateLabel,
+  orderTimelineNodes,
+  resolveStageActiveNode,
+} from "./frame-timeline-model.ts";
 import { DOSSIER_BASE_STYLESHEET_NODE } from "./dossier-styles.ts";
 import { GRIDLOCK_TIMELINE_WIDGET_STYLESHEET } from "./timeline-widget-styles.ts";
 
@@ -72,14 +78,15 @@ export function TimelineFrameStage(props: TimelineFrameStageProps) {
       <div className="gridlock-timeline-stage">
         {STAGE_STYLESHEET_NODE}
         <div className="gridlock-timeline-scrubber-bar">
-          <h3 className="gridlock-section-heading">Frame Timeline Scrubber</h3>
+          <h3 className="gridlock-section-heading">Timeline Updates</h3>
           {activeNode ? (
-            <div role="tablist" aria-label="Frame Timeline turns" className="gridlock-tab-list">
+            <div role="tablist" aria-label="Filing timeline updates" className="gridlock-tab-list">
               {orderedNodes.map((node, index) => {
                 const isSelected = node.plate.illustrationId === activeNode.plate.illustrationId;
+                const fallbackDate = formatTimelineDateLabel(node);
                 const label =
                   turnLabels.get(node.plate.illustrationId) ??
-                  (node.plate.isBranch ? `Branch · Turn ${node.plate.turnNumber}` : `Turn ${node.plate.turnNumber}`);
+                  (node.plate.isBranch ? `What-If · ${fallbackDate}` : fallbackDate);
                 const sublabel = buildTimelineTurnSublabel(node);
                 return (
                   <button
@@ -132,7 +139,7 @@ export function TimelineFrameStage(props: TimelineFrameStageProps) {
         ) : (
           <p className="gridlock-empty-row" data-empty-timeline="true">
             {RELIEF_RETICLE_ICON}
-            <span><strong>0 Generated Illustrations recorded</strong> — awaiting initial $25M+ corridor filing milestone to bootstrap Turn 1.</span>
+            <span><strong>0 timeline illustrations recorded</strong> — awaiting the first $25M+ filing milestone.</span>
           </p>
         )}
       </div>

@@ -122,8 +122,8 @@ export function WorkspaceLayoutRenderer(props: WorkspaceLayoutRendererProps) {
     density,
     apiBaseUrl,
     assetUrlOverrides,
-    emptyTitle = "No Workspace Cards",
-    emptyMessage = "No hydrated workspace cards are available for this corridor query.",
+    emptyTitle = "No Matching Records",
+    emptyMessage = "No verified filings or records matched this question.",
     ref,
   } = props;
   const cardDensity: GridlockWidgetDensity = density ?? "compact";

@@ -1,10 +1,70 @@
-import type {
-  BranchIllustrationResponse,
-  FrameTimelineEdge,
-  FrameTimelineNode,
-  FrameTimelineResponse,
-  TimelineSourceCitation,
+import {
+  SCENARIO_BRANCH_WATERMARK,
+  type BranchIllustrationResponse,
+  type EpistemicIllustrationLabel,
+  type FrameTimelineEdge,
+  type FrameTimelineNode,
+  type FrameTimelineResponse,
+  type TimelineSourceCitation,
 } from "@samasastudio/gridlock-core/schemas";
+
+const SHORT_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+function parseIsoCalendarParts(isoDate: string): { year: number; month: number; day: number } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate.trim());
+  if (!match?.[1] || !match[2] || !match[3]) return null;
+  const year = Number.parseInt(match[1], 10);
+  const month = Number.parseInt(match[2], 10);
+  const day = Number.parseInt(match[3], 10);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return { year, month, day };
+}
+
+function formatSingleCalendarDate(isoDate: string): string {
+  const parts = parseIsoCalendarParts(isoDate);
+  if (!parts) return isoDate.slice(0, 10);
+  return `${SHORT_MONTHS[parts.month - 1]} ${parts.day}, ${parts.year}`;
+}
+
+export function formatTimelineDateLabel(node: FrameTimelineNode): string {
+  const range = node.filingDateRange;
+  if (range) {
+    if (range.earliest === range.latest) {
+      return formatSingleCalendarDate(range.earliest);
+    }
+    const start = parseIsoCalendarParts(range.earliest);
+    const end = parseIsoCalendarParts(range.latest);
+    if (start && end) {
+      if (start.year === end.year) {
+        if (start.month === end.month) {
+          return `${SHORT_MONTHS[start.month - 1]} ${start.year}`;
+        }
+        return `${SHORT_MONTHS[start.month - 1]}–${SHORT_MONTHS[end.month - 1]} ${start.year}`;
+      }
+      return `${start.year}–${end.year}`;
+    }
+  }
+  return formatSingleCalendarDate(node.plate.createdAt);
+}
+
+export function formatEpistemicDisplayLabel(label: EpistemicIllustrationLabel): string {
+  return label === SCENARIO_BRANCH_WATERMARK
+    ? "What-If Preview (Unverified)"
+    : "Verified Filing";
+}
 
 export interface FrameTimelineKpis {
   canonicalMilestonesCount: number;
@@ -55,28 +115,28 @@ export function resolveStageActiveNode(
   return latestCanonical ?? orderedNodes.at(-1);
 }
 
-function toTurnGroupKey(node: FrameTimelineNode): string {
-  return `${node.plate.turnNumber}:${node.plate.isBranch ? "branch" : "canonical"}`;
+function toTimelineLabelGroupKey(node: FrameTimelineNode): string {
+  return `${formatTimelineDateLabel(node)}:${node.plate.isBranch ? "what-if" : "filing"}`;
 }
 
-function formatTurnLabel(
-  turnNumber: number,
+function formatTimelineTabLabel(
+  dateLabel: string,
   isBranch: boolean,
   ordinal: number,
   total: number
 ): string {
   if (isBranch) {
-    return total > 1 ? `Branch ${ordinal} · Turn ${turnNumber}` : `Branch · Turn ${turnNumber}`;
+    return total > 1 ? `What-If ${ordinal} · ${dateLabel}` : `What-If · ${dateLabel}`;
   }
 
-  return total > 1 ? `Turn ${turnNumber} (${ordinal})` : `Turn ${turnNumber}`;
+  return total > 1 ? `${dateLabel} (#${ordinal})` : dateLabel;
 }
 
 export function buildTimelineTurnLabels(
   orderedNodes: readonly FrameTimelineNode[]
 ): ReadonlyMap<string, string> {
   const groupCounts = orderedNodes.reduce<ReadonlyMap<string, number>>((counts, node) => {
-    const key = toTurnGroupKey(node);
+    const key = toTimelineLabelGroupKey(node);
     return new Map([...counts, [key, (counts.get(key) ?? 0) + 1]]);
   }, new Map());
 
@@ -85,11 +145,12 @@ export function buildTimelineTurnLabels(
     readonly entries: readonly (readonly [string, string])[];
   }>(
     (acc, node) => {
-      const { illustrationId, turnNumber, isBranch } = node.plate;
-      const key = toTurnGroupKey(node);
+      const { illustrationId, isBranch } = node.plate;
+      const dateLabel = formatTimelineDateLabel(node);
+      const key = toTimelineLabelGroupKey(node);
       const total = groupCounts.get(key) ?? 1;
       const ordinal = (acc.seen.get(key) ?? 0) + 1;
-      const label = formatTurnLabel(turnNumber, isBranch, ordinal, total);
+      const label = formatTimelineTabLabel(dateLabel, isBranch, ordinal, total);
 
       return {
         seen: new Map([...acc.seen, [key, ordinal]]),
@@ -104,7 +165,7 @@ export function buildTimelineTurnLabels(
 
 export function buildTimelineTurnSublabel(node: FrameTimelineNode): string {
   if (node.plate.isBranch) {
-    return "Projection";
+    return "What-If";
   }
 
   const filingCount =
@@ -176,13 +237,13 @@ export function resolveNodeSourceCitations(node: FrameTimelineNode): ResolvedTim
 
 export function formatFrameAltText(node: FrameTimelineNode): string {
   const { plate } = node;
-  return `${plate.epistemicLabel} — Turn ${plate.turnNumber} (${plate.illustrationId})`;
+  return `${formatEpistemicDisplayLabel(plate.epistemicLabel)} · ${formatTimelineDateLabel(node)} (${plate.illustrationId})`;
 }
 
 export function formatFrameSummaryCaption(node: FrameTimelineNode): string | null {
   const { plate, triggeringObservations } = node;
   if (plate.isBranch) {
-    return plate.scenarioPrompt ?? plate.epistemicLabel;
+    return plate.scenarioPrompt ?? formatEpistemicDisplayLabel(plate.epistemicLabel);
   }
 
   return triggeringObservations[0]?.scopeOfWork ?? null;

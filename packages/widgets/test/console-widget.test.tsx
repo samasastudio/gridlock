@@ -76,11 +76,11 @@ describe("<GridlockConsoleWidget /> Static, Idle & Story Modes (Ticket #40)", ()
     assert.match(diurnalHtml, /data-workspace-card="ObservationTimeline"/);
     assert.match(diurnalHtml, /data-workspace-card="MetricComparisonTable"/);
     assert.match(diurnalHtml, /data-workspace-card="ConnectorHealthCard"/);
-    assert.match(diurnalHtml, /Refine workspace/);
+    assert.match(diurnalHtml, /Update view/);
 
     assert.match(emptyHtml, /data-console-state="empty"/);
     assert.match(emptyHtml, /0 matches/);
-    assert.match(emptyHtml, /No Matching Corridor Records/);
+    assert.match(emptyHtml, /No Matching Records/);
 
     assert.equal(consoleStoriesMeta.component, GridlockConsoleWidget);
     assert.equal(IdleCommandBar.args.initialLayout, undefined);

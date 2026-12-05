@@ -2,7 +2,12 @@ import type { ReactNode } from "react";
 import { motion } from "motion/react";
 import type { FrameTimelineNode, FrameTimelineResponse } from "@samasastudio/gridlock-core/schemas";
 import { DossierNumber, EDITORIAL_EASE } from "./DossierPrimitives.tsx";
-import { computeFrameTimelineKpis, formatConciseObservationHighlight, formatFrameSummaryCaption } from "./frame-timeline-model.ts";
+import {
+  computeFrameTimelineKpis,
+  formatConciseObservationHighlight,
+  formatFrameSummaryCaption,
+  formatTimelineDateLabel,
+} from "./frame-timeline-model.ts";
 
 const LEAD_TRANSITION = { duration: 0.45, ease: EDITORIAL_EASE } as const;
 const META_DOT = <span aria-hidden="true">·</span>;
@@ -51,11 +56,11 @@ export function TimelineWidgetLoadingPlaceholder() {
 export function TimelineHeadlineKpiStrip(props: { timeline: FrameTimelineResponse }) {
   const kpis = computeFrameTimelineKpis(props.timeline);
   const headSublabel = props.timeline.activeCanonicalIllustrationId
-    ? `head ${props.timeline.activeCanonicalIllustrationId}`
-    : "awaiting Turn 1 bootstrap";
+    ? `latest ${props.timeline.activeCanonicalIllustrationId}`
+    : "awaiting first filing";
   const items = [
-    { label: "Canonical Milestones", value: kpis.canonicalMilestonesCount, sub: headSublabel, delay: 0.08 },
-    { label: "Scenario Branches", value: kpis.scenarioBranchesCount, sub: "90-day ephemeral projections", delay: 0.2 },
+    { label: "Verified Filings", value: kpis.canonicalMilestonesCount, sub: headSublabel, delay: 0.08 },
+    { label: "What-If Previews", value: kpis.scenarioBranchesCount, sub: "90-day what-if previews", delay: 0.2 },
     { label: "Linked Filings", value: kpis.linkedFilingsCount, sub: "distinct TDLR project IDs", delay: 0.32 },
   ];
 
@@ -104,14 +109,14 @@ export function TimelineSummarySection(props: {
       )
     : undefined;
   const parentLabel = parentNode
-    ? `Forked from Turn ${parentNode.plate.turnNumber} (${parentNode.plate.illustrationId})`
+    ? `Based on ${formatTimelineDateLabel(parentNode)} (${parentNode.plate.illustrationId})`
     : plate.parentInteractionId
-      ? `Forked from ${plate.parentInteractionId}`
-      : "Scenario projection";
+      ? `Based on ${plate.parentInteractionId}`
+      : "What-if preview";
 
   const leadText =
     formatFrameSummaryCaption(activeNode) ??
-    "Corridor baseline canvas initialized prior to incremental filing delta turns.";
+    "Initial baseline illustration created before filing updates were recorded.";
 
   return (
     <div className="gridlock-timeline-specimen">
@@ -181,7 +186,7 @@ export function TimelineSummarySection(props: {
         </>
       ) : (
         <div className="gridlock-inline-meta">
-          <span>{`Baseline Turn ${plate.turnNumber}`}</span>
+          <span>{`Baseline · ${formatTimelineDateLabel(activeNode)}`}</span>
           {META_DOT}
           <time dateTime={plate.createdAt}>{plate.createdAt.slice(0, 10)}</time>
           {META_DOT}
