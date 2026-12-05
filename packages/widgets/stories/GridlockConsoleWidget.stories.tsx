@@ -72,3 +72,10 @@ export const EmptyMatchWorkspace: StoryObj<GridlockConsoleWidgetProps> = {
     theme: "diurnal",
   },
 };
+
+export const LiveInvestigationConsole: StoryObj<GridlockConsoleWidgetProps> = {
+  args: {
+    apiBaseUrl: "",
+    theme: "diurnal",
+  },
+};
