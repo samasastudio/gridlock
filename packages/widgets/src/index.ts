@@ -53,3 +53,11 @@ export { FrameTimelineScrubber, type FrameTimelineScrubberProps } from "./FrameT
 export { ObservationTimeline, type ObservationTimelineProps } from "./ObservationTimeline.tsx";
 export { MetricComparisonTable, type MetricComparisonTableProps } from "./MetricComparisonTable.tsx";
 export { ConnectorHealthCard, type ConnectorHealthCardProps } from "./ConnectorHealthCard.tsx";
+export {
+  WorkspaceCardErrorBoundary,
+  type WorkspaceCardErrorBoundaryProps,
+} from "./WorkspaceCardErrorBoundary.tsx";
+export {
+  WorkspaceLayoutRenderer,
+  type WorkspaceLayoutRendererProps,
+} from "./WorkspaceLayoutRenderer.tsx";

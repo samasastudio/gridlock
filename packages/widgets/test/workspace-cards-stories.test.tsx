@@ -83,6 +83,7 @@ describe("GridlockWorkspaceCards CSF3 Stories, Browser Boundary & Co-Mount Parit
     );
     assert.match(emptyBriefHtml, /<style[^>]*>[\s\S]*?\.gridlock-dossier-surface/);
     assert.match(emptyBriefHtml, /0 verified workspace cards/);
+    assert.match(emptyBriefHtml, /data-workspace-layout-empty="true"/);
 
     const briefNocturnalHtml = renderToStaticMarkup(
       <StoryComponent {...InvestigativeBriefNocturnal.args} />

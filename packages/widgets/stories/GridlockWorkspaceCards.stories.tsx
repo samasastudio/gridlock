@@ -1,4 +1,5 @@
 import type { CSSProperties, ComponentType } from "react";
+import type { WorkspaceLayout } from "@samasastudio/gridlock-core/schemas";
 import { WORKSPACE_CARD_STYLESHEET_NODE } from "../src/workspace-card-styles.ts";
 import {
   ConnectorHealthCard,
@@ -7,7 +8,7 @@ import {
   MetricComparisonTable,
   ObservationTimeline,
   ProjectDossierCard,
-  type GridlockWidgetDensity,
+  WorkspaceLayoutRenderer,
   type GridlockWidgetTheme,
 } from "../src/index.ts";
 import {
@@ -73,10 +74,9 @@ const STANDALONE_STACK_STYLE: CSSProperties = {
   gap: "1.75rem",
 };
 
-function renderWorkspacePreviewNode(
+function renderStandaloneCard(
   node: WorkspacePreviewNode,
   cardTheme: GridlockWidgetTheme,
-  density: GridlockWidgetDensity = "comfortable",
   assetUrlOverrides: Readonly<Record<string, string>> | undefined = STORY_FRAME_ASSET_OVERRIDES
 ) {
   switch (node.component) {
@@ -87,7 +87,6 @@ function renderWorkspacePreviewNode(
           nodeId={node.nodeId}
           citedProject={node.citedProject}
           theme={cardTheme}
-          density={density}
         />
       );
     case "FrameTimelineScrubber":
@@ -98,7 +97,6 @@ function renderWorkspacePreviewNode(
           timeline={node.timeline}
           initialIllustrationId={node.initialIllustrationId}
           theme={cardTheme}
-          density={density}
           assetUrlOverrides={assetUrlOverrides}
         />
       );
@@ -110,7 +108,6 @@ function renderWorkspacePreviewNode(
           projectNumbers={node.projectNumbers}
           observations={node.observations}
           theme={cardTheme}
-          density={density}
         />
       );
     case "MetricComparisonTable":
@@ -120,7 +117,6 @@ function renderWorkspacePreviewNode(
           nodeId={node.nodeId}
           rows={node.rows}
           theme={cardTheme}
-          density={density}
         />
       );
     case "ConnectorHealthCard":
@@ -131,7 +127,6 @@ function renderWorkspacePreviewNode(
           changelog={node.changelog}
           scorecard={node.scorecard}
           theme={cardTheme}
-          density={density}
         />
       );
   }
@@ -146,17 +141,22 @@ function WorkspaceCardsShowcase(props: WorkspaceCardsShowcaseProps) {
 
   if (surfaceMode === "standalone") {
     if (nodes.length === 1) {
-      return renderWorkspacePreviewNode(nodes[0]!, theme, "comfortable", assetUrlOverrides);
+      return renderStandaloneCard(nodes[0]!, theme, assetUrlOverrides);
     }
 
     return (
       <div style={STANDALONE_STACK_STYLE}>
-        {nodes.map((node) =>
-          renderWorkspacePreviewNode(node, theme, "comfortable", assetUrlOverrides)
-        )}
+        {nodes.map((node) => renderStandaloneCard(node, theme, assetUrlOverrides))}
       </div>
     );
   }
+
+  const briefLayout: WorkspaceLayout = {
+    version: 1,
+    generatedAt: "2026-11-20T12:00:00.000Z",
+    isEmpty: nodes.length === 0,
+    nodes: [...nodes],
+  };
 
   return (
     <article
@@ -171,9 +171,13 @@ function WorkspaceCardsShowcase(props: WorkspaceCardsShowcaseProps) {
           label={`${nodes.length} verified workspace card${nodes.length === 1 ? "" : "s"}`}
         />
       </header>
-      {nodes.map((node) =>
-        renderWorkspacePreviewNode(node, "inherit", "compact", assetUrlOverrides)
-      )}
+      <WorkspaceLayoutRenderer
+        layout={briefLayout}
+        theme="inherit"
+        density="compact"
+        apiBaseUrl={props.apiBaseUrl}
+        assetUrlOverrides={assetUrlOverrides}
+      />
     </article>
   );
 }
