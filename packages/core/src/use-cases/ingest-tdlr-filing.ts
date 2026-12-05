@@ -16,6 +16,7 @@ import {
 import { verifySiteAccess } from "./helpers/site-access.ts";
 import {
   buildRawCapture,
+  normalizeTdlrFilingDate,
   parseTdlrFilingHtml,
 } from "./helpers/tdlr-parser.ts";
 import {
@@ -28,14 +29,17 @@ import {
 } from "./preflight-site-access.ts";
 import { recordStageRun } from "./record-run.ts";
 
+export interface IngestTdlrFilingInput {
+  projectNumber: string;
+  baseUrl?: string;
+  now?: Date;
+  robotsTxt?: string;
+  artifactBucketUri?: string;
+  filedOn?: string;
+}
+
 export async function ingestTdlrFiling(
-  input: {
-    projectNumber: string;
-    baseUrl?: string;
-    now?: Date;
-    robotsTxt?: string;
-    artifactBucketUri?: string;
-  },
+  input: IngestTdlrFilingInput,
   deps: {
     repository: GridlockRepository;
     pageLoader: PageLoader;
@@ -126,8 +130,18 @@ export async function ingestTdlrFiling(
     const rawBuffer = Buffer.from(response.body, "utf-8");
     const sha256 = createHash("sha256").update(rawBuffer).digest("hex");
 
+    const normalizedFiledOn = normalizeTdlrFilingDate(input.filedOn);
     const existingArtifact = await deps.repository.getRawCaptureByHash(sha256);
     if (existingArtifact && !existingArtifact.storageUri.includes("/quarantine/")) {
+      if (normalizedFiledOn && validProjectNumber.success) {
+        const existingProject = await deps.repository.getProjectByNumber(validProjectNumber.data);
+        if (existingProject && !existingProject.filedOn) {
+          await deps.repository.upsertProject({
+            ...existingProject,
+            filedOn: normalizedFiledOn,
+          });
+        }
+      }
       return finalizeRunRecord({
         status: "unchanged_artifact",
         rawCapture: existingArtifact,
@@ -136,7 +150,11 @@ export async function ingestTdlrFiling(
 
     const gzipBuffer = gzipSync(rawBuffer);
     const plusNinetyDaysIso = new Date(now.getTime() + NINETY_DAYS_MS).toISOString();
-    const parsed = parseTdlrFilingHtml(response.body, config, { sha256, nowIso });
+    const parsed = parseTdlrFilingHtml(response.body, config, {
+      sha256,
+      nowIso,
+      ...(normalizedFiledOn ? { filedOn: normalizedFiledOn } : {}),
+    });
 
     if (!parsed.ok) {
       const quarantinedArtifact = buildRawCapture({
@@ -160,8 +178,11 @@ export async function ingestTdlrFiling(
       });
     }
 
-    const project = parsed.project;
-    const existingProject = await deps.repository.getProjectByNumber(project.projectNumber);
+    const existingProject = await deps.repository.getProjectByNumber(parsed.project.projectNumber);
+    const project =
+      !parsed.project.filedOn && existingProject?.filedOn
+        ? { ...parsed.project, filedOn: existingProject.filedOn }
+        : parsed.project;
     const isMilestone =
       project.estimatedCostUsd >= MILESTONE_COST_THRESHOLD_USD ||
       (existingProject !== null && existingProject.currentStatus !== project.currentStatus);

@@ -217,7 +217,14 @@ export async function runTdlrDiscoverySweep(
       if (acc.blockedResult) return acc;
       await sleep(baseDelayMs + Math.max(0, jitterMs()));
       const filingResult = await ingestTdlrFiling(
-        { projectNumber: row.ProjectNumber, baseUrl, now, robotsTxt: searchPhaseOutcome.robotsTxt, artifactBucketUri },
+        {
+          projectNumber: row.ProjectNumber,
+          baseUrl,
+          now,
+          robotsTxt: searchPhaseOutcome.robotsTxt,
+          artifactBucketUri,
+          filedOn: row.ProjectCreatedOn,
+        },
         {
           repository: deps.repository,
           pageLoader,

@@ -33,7 +33,7 @@ export function groupMilestoneObservationsByEra(
   return BACKFILL_ERA_IDS.map((era) => ({
     era,
     observations: milestoneItems
-      .filter((item) => classifyBackfillEra(item.project.startDate) === era)
+      .filter((item) => classifyBackfillEra(item.project.filedOn ?? item.project.startDate) === era)
       .map((item) => item.observation),
   })).filter((batch) => batch.observations.length > 0);
 }

@@ -9,7 +9,10 @@ import {
   handleGridlockHttpRequest as handleGridlockHttpRequestController,
   type GridlockHttpDeps as GridlockHttpControllerDeps,
 } from "./controllers/http-server.ts";
-import { ingestTdlrFiling as ingestTdlrFilingUseCase } from "./use-cases/ingest-tdlr-filing.ts";
+import {
+  ingestTdlrFiling as ingestTdlrFilingUseCase,
+  type IngestTdlrFilingInput,
+} from "./use-cases/ingest-tdlr-filing.ts";
 import {
   evaluatePainterMilestoneGate as evaluatePainterMilestoneGateUseCase,
   type PainterMilestoneGateOutcome,
@@ -72,6 +75,7 @@ export {
   EfficiencyScorecardSchema,
   EpistemicIllustrationLabelSchema,
   ExecutionModeSchema,
+  FilingDateRangeSchema,
   FrameTimelineEdgeSchema,
   FrameTimelineNodeSchema,
   FrameTimelineResponseSchema,
@@ -292,14 +296,10 @@ export async function branchTimeline(
   });
 }
 
+export type { IngestTdlrFilingInput };
+
 export async function ingestTdlrFiling(
-  input: {
-    projectNumber: string;
-    baseUrl?: string;
-    now?: Date;
-    robotsTxt?: string;
-    artifactBucketUri?: string;
-  },
+  input: IngestTdlrFilingInput,
   deps: {
     repository: GridlockRepository;
     pageLoader?: PageLoader;
