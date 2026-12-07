@@ -1,9 +1,6 @@
-import { useEffect, useId, useState, type Ref } from "react";
+import { useId, type Ref } from "react";
 import { MotionConfig } from "motion/react";
-import {
-  WorkspaceLayoutSchema,
-  type WorkspaceLayout,
-} from "@samasastudio/gridlock-core/schemas";
+import type { WorkspaceLayout } from "@samasastudio/gridlock-core/schemas";
 import {
   DossierStatusBadge,
   type GridlockWidgetTheme,
@@ -12,6 +9,7 @@ import { ConsoleCommandBar } from "./ConsoleCommandBar.tsx";
 import { DossierTitle } from "./RepairChangelogSections.tsx";
 import { WorkspaceLayoutRenderer } from "./WorkspaceLayoutRenderer.tsx";
 import { CONSOLE_WIDGET_STYLESHEET_NODE } from "./console-widget-styles.ts";
+import { useConsoleInvestigation } from "./useConsoleInvestigation.ts";
 
 export interface GridlockConsoleWidgetProps {
   initialLayout?: WorkspaceLayout;
@@ -46,10 +44,6 @@ const LOADING_PLACEHOLDER_NODE = (
   </div>
 );
 
-type PromiseResolutionState =
-  | { ok: true; layout: WorkspaceLayout }
-  | { ok: false; message: string };
-
 export function GridlockConsoleWidget(props: GridlockConsoleWidgetProps) {
   const {
     initialLayout,
@@ -62,84 +56,34 @@ export function GridlockConsoleWidget(props: GridlockConsoleWidgetProps) {
   } = props;
 
   const baseId = useId();
+  const liveEnabled = apiBaseUrl !== undefined;
   const resolvedStarters =
     starterQueries && starterQueries.length > 0
       ? starterQueries.slice(0, 3)
       : DEFAULT_STARTER_QUERIES;
 
-  const [draftQuery, setDraftQuery] = useState("");
-  const [promiseEntry, setPromiseEntry] = useState<{
-    promise: Promise<WorkspaceLayout>;
-    result: PromiseResolutionState;
-  } | null>(null);
-
-  useEffect(() => {
-    if (initialLayout !== undefined || !snapshotPromise) {
-      setPromiseEntry(null);
-      return;
-    }
-
-    const token = { cancelled: false };
-
-    void snapshotPromise
-      .then((rawLayout: unknown) => {
-        if (token.cancelled) return;
-        const parsed = WorkspaceLayoutSchema.safeParse(rawLayout);
-        setPromiseEntry({
-          promise: snapshotPromise,
-          result: parsed.success
-            ? { ok: true, layout: parsed.data }
-            : { ok: false, message: "Malformed WorkspaceLayout snapshot payload" },
-        });
-      })
-      .catch((error: unknown) => {
-        if (token.cancelled) return;
-        setPromiseEntry({
-          promise: snapshotPromise,
-          result: {
-            ok: false,
-            message:
-              error instanceof Error
-                ? error.message
-                : "Unable to resolve WorkspaceLayout snapshot",
-          },
-        });
-      });
-
-    return () => {
-      token.cancelled = true;
-      setPromiseEntry(null);
-    };
-  }, [initialLayout, snapshotPromise]);
-
-  const parsedInitial =
-    initialLayout !== undefined ? WorkspaceLayoutSchema.safeParse(initialLayout) : null;
-  const staticLayoutError =
-    parsedInitial && !parsedInitial.success
-      ? "Malformed initialLayout WorkspaceLayout props"
-      : null;
-  const matchedPromiseResult =
-    initialLayout === undefined &&
-    snapshotPromise !== undefined &&
-    promiseEntry?.promise === snapshotPromise
-      ? promiseEntry.result
-      : null;
-  const isLoadingSnapshot =
-    initialLayout === undefined &&
-    snapshotPromise !== undefined &&
-    matchedPromiseResult === null;
-  const snapshotLayoutError =
-    matchedPromiseResult && !matchedPromiseResult.ok ? matchedPromiseResult.message : null;
-
-  const resolvedLayout: WorkspaceLayout | null = parsedInitial?.success
-    ? parsedInitial.data
-    : initialLayout === undefined && matchedPromiseResult?.ok
-      ? matchedPromiseResult.layout
-      : null;
-  const staticOrPromiseError =
-    initialLayout !== undefined ? staticLayoutError : snapshotLayoutError;
+  const {
+    draftQuery,
+    isSubmitting,
+    isLoadingSnapshot,
+    resolvedLayout,
+    activeError,
+    staticOrPromiseError,
+    interactionId,
+    tokensUsed,
+    updateDraftQuery,
+    submitQuery,
+    retryLastFailed,
+    selectStarterQuery,
+    resetWorkspace,
+  } = useConsoleInvestigation({
+    initialLayout,
+    snapshotPromise,
+    apiBaseUrl,
+  });
 
   const hasRefinableLayout = resolvedLayout !== null && !resolvedLayout.isEmpty;
+  const showReset = liveEnabled && (resolvedLayout !== null || activeError !== null);
 
   const workspaceStateLabel = isLoadingSnapshot
     ? "loading"
@@ -184,9 +128,20 @@ export function GridlockConsoleWidget(props: GridlockConsoleWidgetProps) {
         <ConsoleCommandBar
           baseId={baseId}
           draftQuery={draftQuery}
+          liveEnabled={liveEnabled}
+          isSubmitting={isSubmitting}
           hasRefinableLayout={hasRefinableLayout}
+          showReset={showReset}
+          interactionId={interactionId}
+          tokensUsed={tokensUsed}
+          activeAlert={activeError?.alert ?? null}
           staticOrPromiseError={staticOrPromiseError}
-          onDraftChange={setDraftQuery}
+          onDraftChange={updateDraftQuery}
+          onSubmit={(query) => {
+            void submitQuery(query);
+          }}
+          onReset={resetWorkspace}
+          onRetry={retryLastFailed}
         />
 
         {isLoadingSnapshot ? (
@@ -212,7 +167,8 @@ export function GridlockConsoleWidget(props: GridlockConsoleWidgetProps) {
                   key={starter}
                   type="button"
                   className="gridlock-console-starter-chip"
-                  onClick={() => setDraftQuery(starter)}
+                  disabled={isSubmitting}
+                  onClick={() => selectStarterQuery(starter)}
                 >
                   {starter}
                 </button>
