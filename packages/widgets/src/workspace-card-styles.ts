@@ -140,7 +140,7 @@ const GRIDLOCK_WORKSPACE_CARD_STYLESHEET = `@layer gridlock-widgets {
     font-size: 0.75rem;
     overflow-wrap: anywhere;
   }
-  :where(.gridlock-workspace-card) :where(.gridlock-empty-row) {
+  :where(.gridlock-workspace-card, .gridlock-workspace-empty) :where(.gridlock-empty-row) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -316,6 +316,20 @@ const GRIDLOCK_WORKSPACE_CARD_STYLESHEET = `@layer gridlock-widgets {
   :where(.gridlock-workspace-card[data-gridlock-density="compact"]) :where(.gridlock-timeline-rail),
   :where(.gridlock-dossier-surface) :where(.gridlock-workspace-card:not([data-gridlock-density="comfortable"])) :where(.gridlock-timeline-rail) {
     gap: 1.05rem;
+  }
+  :where(.gridlock-workspace-layout) {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+  :where(.gridlock-dossier-surface) :where(.gridlock-workspace-layout) {
+    border: 0;
+    padding: 0;
+    background-color: transparent;
+  }
+  :where(.gridlock-workspace-empty) {
+    padding-block: 0.75rem;
+    border-block-start: 1px solid var(--gridlock-border);
   }
   .gridlock-workspace-card[data-gridlock-density="compact"] :where(.gridlock-changelog-section),
   .gridlock-dossier-surface .gridlock-workspace-card:not([data-gridlock-density="comfortable"]) :where(.gridlock-changelog-section) {

@@ -283,13 +283,13 @@ flowchart TD
 
 *(Deferred until after Wave 5.5 UI/UX Hardening ships `@samasastudio/gridlock-widgets@0.2.0` and the hardened `/work/gridlock` layout. Reuse `DossierPrimitives`, the compact nested-card scale, and `TimelineFrameStage` directly with minimal scope.)*
 
-- [ ] **[`gridlock#39`](https://github.com/samasastudio/gridlock/issues/39) — Visual & Health `Workspace Layout` Cards, Renderer & Card Error Boundary (Seam 4 UI Part 2)**
+- [x] **[`gridlock#39`](https://github.com/samasastudio/gridlock/issues/39) — Visual & Health `Workspace Layout` Cards, Renderer & Card Error Boundary (Seam 4 UI Part 2)**
   - **Blocked by**: [`#34`](https://github.com/samasastudio/gridlock/issues/34), [`#38`](https://github.com/samasastudio/gridlock/issues/38), [`#136`](https://github.com/samasastudio/gridlock/issues/136)
   - **Unlocks**: `#40`
   - **Delivers**: `FrameTimelineScrubber`, `ConnectorHealthCard`, `WorkspaceCardErrorBoundary`, and `WorkspaceLayoutRenderer` dispatching all 5 workspace card types, with CSF3 stories and fault-isolation tests.
   - **Testing Validation Gate**:
-    - [ ] **Happy Path**: `WorkspaceLayoutRenderer` deterministically renders all 5 `Workspace Layout` card variants with SHA-256 provenance citations across diurnal and nocturnal themes.
-    - [ ] **Sad Path**: `WorkspaceCardErrorBoundary` + per-node schema `safeParse` isolates any malformed or throwing card node into a bounded mineral alert card without unmounting sibling workspace cards.
+    - [x] **Happy Path**: `WorkspaceLayoutRenderer` deterministically renders all 5 `Workspace Layout` card variants with SHA-256 provenance citations across diurnal and nocturnal themes.
+    - [x] **Sad Path**: `WorkspaceCardErrorBoundary` + per-node schema `safeParse` isolates any malformed or throwing card node into a bounded mineral alert card without unmounting sibling workspace cards.
 
 - [ ] **[`gridlock#40`](https://github.com/samasastudio/gridlock/issues/40) — `<GridlockConsoleWidget />` Generative UI Workspace & Live Refinement (Seam 4 UI Part 3)** *(closes `#40` & `#10`)*
   - **Blocked by**: [`#37`](https://github.com/samasastudio/gridlock/issues/37), [`#39`](https://github.com/samasastudio/gridlock/issues/39)
