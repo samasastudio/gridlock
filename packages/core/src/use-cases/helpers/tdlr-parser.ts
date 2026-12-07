@@ -1,7 +1,9 @@
 import {
+  IsoCalendarDateSchema,
   ProjectSchema,
   RawCaptureSchema,
   type ConnectorConfig,
+  type IsoCalendarDate,
   type Project,
   type RawCapture,
 } from "../../interfaces/index.ts";
@@ -139,10 +141,60 @@ function getFieldList(fields: Map<string, string[]>, labelSpec: string): string[
   );
 }
 
+const ENGLISH_MONTH_INDEX: Readonly<Record<string, string>> = {
+  jan: "01",
+  january: "01",
+  feb: "02",
+  february: "02",
+  mar: "03",
+  march: "03",
+  apr: "04",
+  april: "04",
+  may: "05",
+  jun: "06",
+  june: "06",
+  jul: "07",
+  july: "07",
+  aug: "08",
+  august: "08",
+  sep: "09",
+  sept: "09",
+  september: "09",
+  oct: "10",
+  october: "10",
+  nov: "11",
+  november: "11",
+  dec: "12",
+  december: "12",
+};
+
 function parseUsSlashDateToIso(raw: string): string {
-  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(raw.trim());
+  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+.*)?$/.exec(raw.trim());
   if (!match) return raw.trim();
   return `${match[3]!}-${match[1]!.padStart(2, "0")}-${match[2]!.padStart(2, "0")}`;
+}
+
+export function normalizeTdlrFilingDate(raw: string | undefined): IsoCalendarDate | undefined {
+  if (!raw || raw.trim().length === 0) return undefined;
+  const trimmed = raw.trim();
+
+  const slashCandidate = parseUsSlashDateToIso(trimmed);
+  const isoPrefixMatch = /^(\d{4}-\d{2}-\d{2})(?:$|T|\s)/.exec(slashCandidate);
+  if (isoPrefixMatch) {
+    const parsed = IsoCalendarDateSchema.safeParse(isoPrefixMatch[1]);
+    return parsed.success ? parsed.data : undefined;
+  }
+
+  const monthNameMatch = /^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})(?:\s+.*)?$/.exec(trimmed);
+  if (monthNameMatch) {
+    const month = ENGLISH_MONTH_INDEX[monthNameMatch[1]!.toLowerCase()];
+    if (!month) return undefined;
+    const iso = `${monthNameMatch[3]!}-${month}-${monthNameMatch[2]!.padStart(2, "0")}`;
+    const parsed = IsoCalendarDateSchema.safeParse(iso);
+    return parsed.success ? parsed.data : undefined;
+  }
+
+  return undefined;
 }
 
 function parseCurrencyUsd(raw: string): number {
@@ -178,7 +230,7 @@ export function buildRawCapture(params: {
 export function parseTdlrFilingHtml(
   html: string,
   config: ConnectorConfig,
-  meta: { sha256: string; nowIso: string }
+  meta: { sha256: string; nowIso: string; filedOn?: string }
 ): { ok: true; project: Project } | { ok: false; invariantErrors: string[] } {
   if (html.trim().length === 0) {
     return { ok: false, invariantErrors: ["Empty HTML document received from portal"] };
@@ -196,6 +248,7 @@ export function parseTdlrFilingHtml(
   const getSingle = (spec: string): string => getFieldList(fields, spec)[0] ?? "";
   const rawDesignFirm = labels.designFirmName ? getSingle(labels.designFirmName) : "";
   const sanitizedDesignFirm = rawDesignFirm ? sanitizeTextPii(rawDesignFirm) : undefined;
+  const normalizedFiledOn = normalizeTdlrFilingDate(meta.filedOn);
 
   const parsedProject = ProjectSchema.safeParse({
     projectNumber: getSingle(labels.projectNumber),
@@ -210,6 +263,7 @@ export function parseTdlrFilingHtml(
     typeOfWork: sanitizeTextPii(getSingle(labels.typeOfWork)),
     scopeOfWork: sanitizeTextPii(getSingle(labels.scopeOfWork)),
     currentStatus: sanitizeTextPii(getSingle(labels.currentStatus)),
+    ...(normalizedFiledOn ? { filedOn: normalizedFiledOn } : {}),
     startDate: parseUsSlashDateToIso(getSingle(labels.startDate)),
     completionDate: parseUsSlashDateToIso(getSingle(labels.completionDate)),
     latestRawCaptureHash: meta.sha256,
