@@ -1,7 +1,9 @@
 import type { CSSProperties, ComponentType } from "react";
 import { WORKSPACE_CARD_STYLESHEET_NODE } from "../src/workspace-card-styles.ts";
 import {
+  ConnectorHealthCard,
   DossierStatusBadge,
+  FrameTimelineScrubber,
   MetricComparisonTable,
   ObservationTimeline,
   ProjectDossierCard,
@@ -11,6 +13,12 @@ import {
 import {
   DEFAULT_BRIEF_NODES,
   STORY_COMPUTE_CAMPUS_PROJECT,
+  STORY_DEGRADED_CHANGELOG,
+  STORY_DEGRADED_SCORECARD,
+  STORY_FRAME_ASSET_OVERRIDES,
+  STORY_FRAME_TIMELINE,
+  STORY_HEALTHY_CHANGELOG,
+  STORY_HEALTHY_SCORECARD,
   STORY_INTERLEAVED_OBSERVATIONS,
   STORY_LOGISTICS_SHELL_PROJECT,
   STORY_SUBSTATION_YARD_PROJECT,
@@ -35,6 +43,7 @@ export interface WorkspaceCardsShowcaseProps {
   briefTitle?: string;
   theme?: GridlockWidgetTheme;
   apiBaseUrl?: string;
+  assetUrlOverrides?: Readonly<Record<string, string>>;
 }
 
 const DEFAULT_BRIEF_TITLE =
@@ -67,7 +76,8 @@ const STANDALONE_STACK_STYLE: CSSProperties = {
 function renderWorkspacePreviewNode(
   node: WorkspacePreviewNode,
   cardTheme: GridlockWidgetTheme,
-  density: GridlockWidgetDensity = "comfortable"
+  density: GridlockWidgetDensity = "comfortable",
+  assetUrlOverrides: Readonly<Record<string, string>> | undefined = STORY_FRAME_ASSET_OVERRIDES
 ) {
   switch (node.component) {
     case "ProjectDossierCard":
@@ -78,6 +88,18 @@ function renderWorkspacePreviewNode(
           citedProject={node.citedProject}
           theme={cardTheme}
           density={density}
+        />
+      );
+    case "FrameTimelineScrubber":
+      return (
+        <FrameTimelineScrubber
+          key={node.nodeId}
+          nodeId={node.nodeId}
+          timeline={node.timeline}
+          initialIllustrationId={node.initialIllustrationId}
+          theme={cardTheme}
+          density={density}
+          assetUrlOverrides={assetUrlOverrides}
         />
       );
     case "ObservationTimeline":
@@ -101,6 +123,17 @@ function renderWorkspacePreviewNode(
           density={density}
         />
       );
+    case "ConnectorHealthCard":
+      return (
+        <ConnectorHealthCard
+          key={node.nodeId}
+          nodeId={node.nodeId}
+          changelog={node.changelog}
+          scorecard={node.scorecard}
+          theme={cardTheme}
+          density={density}
+        />
+      );
   }
 }
 
@@ -109,15 +142,18 @@ function WorkspaceCardsShowcase(props: WorkspaceCardsShowcaseProps) {
   const surfaceMode = props.surfaceMode ?? "brief-sheet";
   const briefTitle = props.briefTitle ?? DEFAULT_BRIEF_TITLE;
   const theme = props.theme ?? "inherit";
+  const assetUrlOverrides = props.assetUrlOverrides ?? STORY_FRAME_ASSET_OVERRIDES;
 
   if (surfaceMode === "standalone") {
     if (nodes.length === 1) {
-      return renderWorkspacePreviewNode(nodes[0]!, theme);
+      return renderWorkspacePreviewNode(nodes[0]!, theme, "comfortable", assetUrlOverrides);
     }
 
     return (
       <div style={STANDALONE_STACK_STYLE}>
-        {nodes.map((node) => renderWorkspacePreviewNode(node, theme))}
+        {nodes.map((node) =>
+          renderWorkspacePreviewNode(node, theme, "comfortable", assetUrlOverrides)
+        )}
       </div>
     );
   }
@@ -135,7 +171,9 @@ function WorkspaceCardsShowcase(props: WorkspaceCardsShowcaseProps) {
           label={`${nodes.length} verified workspace card${nodes.length === 1 ? "" : "s"}`}
         />
       </header>
-      {nodes.map((node) => renderWorkspacePreviewNode(node, "inherit", "compact"))}
+      {nodes.map((node) =>
+        renderWorkspacePreviewNode(node, "inherit", "compact", assetUrlOverrides)
+      )}
     </article>
   );
 }
@@ -210,4 +248,25 @@ export const EmptyComparisonTable = makeStandaloneStory({
   nodeId: "standalone-empty-comparison",
   component: "MetricComparisonTable",
   rows: [],
+});
+
+export const StandaloneFrameTimelineScrubber = makeStandaloneStory({
+  nodeId: "standalone-frame-scrubber",
+  component: "FrameTimelineScrubber",
+  timeline: STORY_FRAME_TIMELINE,
+  initialIllustrationId: "plate_corridor_t2",
+});
+
+export const StandaloneConnectorHealth = makeStandaloneStory({
+  nodeId: "standalone-connector-health",
+  component: "ConnectorHealthCard",
+  changelog: STORY_HEALTHY_CHANGELOG,
+  scorecard: STORY_HEALTHY_SCORECARD,
+});
+
+export const DegradedConnectorHealth = makeStandaloneStory({
+  nodeId: "standalone-degraded-connector-health",
+  component: "ConnectorHealthCard",
+  changelog: STORY_DEGRADED_CHANGELOG,
+  scorecard: STORY_DEGRADED_SCORECARD,
 });
