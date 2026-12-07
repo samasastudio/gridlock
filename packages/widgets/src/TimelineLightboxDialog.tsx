@@ -1,7 +1,12 @@
 import { useEffect, useId, useRef, type MouseEvent } from "react";
 import type { FrameTimelineNode } from "@samasastudio/gridlock-core/schemas";
 import { DossierStatusBadge } from "./DossierPrimitives.tsx";
-import { formatFrameAltText, formatFrameSummaryCaption } from "./frame-timeline-model.ts";
+import {
+  formatEpistemicDisplayLabel,
+  formatFrameAltText,
+  formatFrameSummaryCaption,
+  formatTimelineDateLabel,
+} from "./frame-timeline-model.ts";
 
 export interface TimelineLightboxDialogProps {
   node: FrameTimelineNode;
@@ -110,15 +115,17 @@ export function TimelineLightboxDialog(props: TimelineLightboxDialogProps) {
         <header className="gridlock-lightbox-header">
           <div className="gridlock-lightbox-meta">
             <h2 id={titleId} className="gridlock-lightbox-title">
-              {`Turn ${plate.turnNumber} Generated Illustration`}
+              {`Filing Timeline · ${formatTimelineDateLabel(node)}`}
             </h2>
             <div className="gridlock-lightbox-sub">
               <DossierStatusBadge
                 tone={plate.isBranch ? "alert" : "healthy"}
-                label={plate.epistemicLabel}
+                label={formatEpistemicDisplayLabel(plate.epistemicLabel)}
               />
               <span className="gridlock-timeline-turn-stamp">
-                <time dateTime={plate.createdAt}>{plate.createdAt.slice(0, 10)}</time>
+                <time dateTime={node.filingDateRange?.latest ?? plate.createdAt}>
+                  {formatTimelineDateLabel(node)}
+                </time>
                 <span aria-hidden="true"> · </span>
                 <code>{plate.illustrationId}</code>
               </span>

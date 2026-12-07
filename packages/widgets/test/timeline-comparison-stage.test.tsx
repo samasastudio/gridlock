@@ -2,11 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import {
-  CANONICAL_MILESTONE_LABEL,
-  FrameTimelineResponseSchema,
-  SCENARIO_BRANCH_WATERMARK,
-} from "@samasastudio/gridlock-core";
+import { FrameTimelineResponseSchema } from "@samasastudio/gridlock-core";
 import { GridlockTimelineWidget, TimelineFrameStage } from "../src/index.ts";
 import { extractStylesheetText, withWidgetDom } from "./helpers/dom-harness.ts";
 import {
@@ -30,7 +26,7 @@ describe("TimelineComparisonStage 2-Up Canonical-vs-Branch Controls (Ticket #35 
     const canonicalHtml = renderToStaticMarkup(
       <GridlockTimelineWidget timeline={seeded.timeline} selectedIllustrationId={seeded.t2.illustrationId} apiBaseUrl="" />
     );
-    assert.doesNotMatch(canonicalHtml, /Compare with Canonical/);
+    assert.doesNotMatch(canonicalHtml, /Compare with Actual/);
     assert.doesNotMatch(canonicalHtml, /data-timeline-comparison="split"/);
     assert.doesNotMatch(canonicalHtml, /data-comparison-slot=/);
 
@@ -44,27 +40,27 @@ describe("TimelineComparisonStage 2-Up Canonical-vs-Branch Controls (Ticket #35 
       <GridlockTimelineWidget timeline={branchOnlyTimeline} selectedIllustrationId={seeded.b1.illustrationId} apiBaseUrl="" />
     );
     assert.match(branchOnlyWidgetHtml, new RegExp(`data-illustration-id="${seeded.b1.illustrationId}"`));
-    assert.doesNotMatch(branchOnlyWidgetHtml, /Compare with Canonical/);
+    assert.doesNotMatch(branchOnlyWidgetHtml, /Compare with Actual/);
 
     const branchOnlyStageHtml = renderToStaticMarkup(
       <TimelineFrameStage nodes={branchOnlyTimeline.nodes} activeIllustrationId={seeded.b1.illustrationId} onSelectIllustration={() => {}} apiBaseUrl="" />
     );
     assert.match(branchOnlyStageHtml, new RegExp(`data-illustration-id="${seeded.b1.illustrationId}"`));
-    assert.doesNotMatch(branchOnlyStageHtml, /Compare with Canonical/);
+    assert.doesNotMatch(branchOnlyStageHtml, /Compare with Actual/);
 
     const standaloneStageHtml = renderToStaticMarkup(
       <TimelineFrameStage nodes={seeded.timeline.nodes} activeIllustrationId={seeded.b1.illustrationId} onSelectIllustration={() => {}} apiBaseUrl="" />
     );
-    assert.match(standaloneStageHtml, /Baseline · Turn 2/);
+    assert.match(standaloneStageHtml, /Actual · /);
     assert.match(standaloneStageHtml, new RegExp(`<code>${seeded.t2.illustrationId}</code>`));
-    assert.match(standaloneStageHtml, /aria-pressed="false"[^>]*>Compare with Canonical<\/button>/);
+    assert.match(standaloneStageHtml, /aria-pressed="false"[^>]*>Compare with Actual<\/button>/);
 
     const standaloneAgedStageHtml = renderToStaticMarkup(
       <TimelineFrameStage nodes={[t1Node, t2Node, b2Node]} activeIllustrationId={seeded.b2.illustrationId} onSelectIllustration={() => {}} apiBaseUrl="" />
     );
-    assert.match(standaloneAgedStageHtml, /Baseline · Turn 2/);
+    assert.match(standaloneAgedStageHtml, /Actual · /);
     assert.match(standaloneAgedStageHtml, new RegExp(`<code>${seeded.t2.illustrationId}</code>`));
-    assert.match(standaloneAgedStageHtml, /aria-pressed="false"[^>]*>Compare with Canonical<\/button>/);
+    assert.match(standaloneAgedStageHtml, /aria-pressed="false"[^>]*>Compare with Actual<\/button>/);
 
     const diurnalHtml = renderToStaticMarkup(
       <GridlockTimelineWidget timeline={seeded.timeline} selectedIllustrationId={seeded.b1.illustrationId} theme="diurnal" apiBaseUrl="" />
@@ -72,9 +68,9 @@ describe("TimelineComparisonStage 2-Up Canonical-vs-Branch Controls (Ticket #35 
     const diurnalRemSizes = extractRemFontSizes(diurnalHtml);
     assert.ok(diurnalRemSizes.length > 0 && diurnalRemSizes.every((size) => size >= 0.75));
     assert.match(diurnalHtml, /data-gridlock-theme="diurnal"/);
-    assert.match(diurnalHtml, /Baseline · Turn 2/);
+    assert.match(diurnalHtml, /Actual · /);
     assert.match(diurnalHtml, new RegExp(`<code>${seeded.t2.illustrationId}</code>`));
-    assert.match(diurnalHtml, /aria-pressed="false"[^>]*>Compare with Canonical<\/button>/);
+    assert.match(diurnalHtml, /aria-pressed="false"[^>]*>Compare with Actual<\/button>/);
 
     const nocturnalHtml = renderToStaticMarkup(
       <GridlockTimelineWidget timeline={seeded.timeline} selectedIllustrationId={seeded.b1.illustrationId} theme="nocturnal" apiBaseUrl="" />
@@ -82,7 +78,7 @@ describe("TimelineComparisonStage 2-Up Canonical-vs-Branch Controls (Ticket #35 
     const nocturnalRemSizes = extractRemFontSizes(nocturnalHtml);
     assert.ok(nocturnalRemSizes.length > 0 && nocturnalRemSizes.every((size) => size >= 0.75));
     assert.match(nocturnalHtml, /data-gridlock-theme="nocturnal"/);
-    assert.match(nocturnalHtml, /aria-pressed="false"[^>]*>Compare with Canonical<\/button>/);
+    assert.match(nocturnalHtml, /aria-pressed="false"[^>]*>Compare with Actual<\/button>/);
   });
 
   test("Interactive 2-up split, multi-hop canonical walk, isolated pane fallback, and 90d TTL aged-hop fallback", async () => {
@@ -120,10 +116,10 @@ describe("TimelineComparisonStage 2-Up Canonical-vs-Branch Controls (Ticket #35 
       const branchPane = container.querySelector('[data-comparison-slot="branch"]')!;
       assert.equal(canonicalPane.getAttribute("data-illustration-id"), seeded.t2.illustrationId);
       assert.equal(canonicalPane.getAttribute("data-branch"), "false");
-      assert.match(canonicalPane.textContent ?? "", new RegExp(CANONICAL_MILESTONE_LABEL));
+      assert.match(canonicalPane.textContent ?? "", /Verified Filing/);
       assert.equal(branchPane.getAttribute("data-illustration-id"), seeded.b1.illustrationId);
       assert.equal(branchPane.getAttribute("data-branch"), "true");
-      assert.match(branchPane.textContent ?? "", new RegExp(SCENARIO_BRANCH_WATERMARK));
+      assert.match(branchPane.textContent ?? "", /What-If Preview \(Unverified\)/);
 
       await act(async () => {
         getTabButtons()[2]!.dispatchEvent(new win.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
@@ -182,7 +178,7 @@ describe("TimelineComparisonStage 2-Up Canonical-vs-Branch Controls (Ticket #35 
 
         assert.match(
           container.querySelector(".gridlock-timeline-compare-context")?.textContent ?? "",
-          new RegExp(`Baseline · Turn 1 · ${seeded.t1.illustrationId}`)
+          new RegExp(`Actual · .+ · ${seeded.t1.illustrationId}`)
         );
 
         await act(async () => {

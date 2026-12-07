@@ -123,7 +123,7 @@ function MetricComparisonContent(props: { baseId: string; rows: readonly CitedPr
   return (
     <>
       <header className="gridlock-repair-header">
-        <DossierTitle baseId={baseId} title="Comparative Scale & Density Benchmark" />
+        <DossierTitle baseId={baseId} title="Project Comparison" />
         <div className="gridlock-header-controls">
           <DossierStatusBadge label={`${rows.length} project${rows.length === 1 ? "" : "s"}`} />
         </div>
@@ -201,7 +201,7 @@ export function MetricComparisonTable(props: MetricComparisonTableProps) {
         {!parsed.success ? (
           <DossierErrorShell
             baseId={baseId}
-            title="Comparative Scale & Density Benchmark"
+            title="Project Comparison"
             errorPrefix="Malformed MetricComparisonTable props:"
             message={parsed.error.issues[0]?.message ?? "Invalid metric comparison payload"}
           />

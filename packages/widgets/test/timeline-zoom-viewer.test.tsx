@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CANONICAL_MILESTONE_LABEL, SCENARIO_BRANCH_WATERMARK } from "@samasastudio/gridlock-core";
 import { GridlockTimelineWidget, TimelineFrameStage } from "../src/index.ts";
 import { extractStylesheetText, withWidgetDom } from "./helpers/dom-harness.ts";
 import { seedTestFrameTimeline } from "./helpers/timeline-fixtures.ts";
@@ -17,7 +16,7 @@ describe("TimelineLightboxDialog Click-to-Zoom Generated Illustration Viewer (Ti
     assert.match(loadedHtml, /class="gridlock-timeline-img-btn"/);
     assert.match(
       loadedHtml,
-      new RegExp(`aria-label="Inspect full-resolution Generated Illustration[^"]*${seeded.t2.illustrationId}`)
+      new RegExp(`aria-label="Inspect full-resolution illustration for [^"]*${seeded.t2.illustrationId}`)
     );
     assert.doesNotMatch(loadedHtml, /<dialog[^>]*open/);
 
@@ -70,7 +69,7 @@ describe("TimelineLightboxDialog Click-to-Zoom Generated Illustration Viewer (Ti
       assert.equal(dialog.open, true);
       const zoomedImg = dialog.querySelector("img.gridlock-lightbox-img");
       assert.equal(zoomedImg?.getAttribute("src"), `/api/illustrations/assets/${seeded.t2.illustrationId}.webp`);
-      assert.match(dialog.textContent ?? "", new RegExp(CANONICAL_MILESTONE_LABEL));
+      assert.match(dialog.textContent ?? "", /Verified Filing/);
       assert.match(dialog.textContent ?? "", new RegExp(seeded.t2.illustrationId));
 
       await act(async () => {
@@ -156,7 +155,7 @@ describe("TimelineLightboxDialog Click-to-Zoom Generated Illustration Viewer (Ti
         getDialog()?.querySelector("img.gridlock-lightbox-img")?.getAttribute("src"),
         `/api/illustrations/assets/${seeded.b1.illustrationId}.webp`
       );
-      assert.match(getDialog()?.textContent ?? "", new RegExp(SCENARIO_BRANCH_WATERMARK));
+      assert.match(getDialog()?.textContent ?? "", /What-If Preview \(Unverified\)/);
       await act(async () => {
         getCloseButton()!.click();
       });

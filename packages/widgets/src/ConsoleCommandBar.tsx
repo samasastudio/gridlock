@@ -9,7 +9,7 @@ export interface ConsoleInvestigationAlert {
 }
 
 const QUERY_PLACEHOLDER =
-  "Ask about Texas data center filings, milestones, illustrations, or connector health";
+  "Ask about Texas data center filings, project timelines, or scraper health";
 
 export interface ConsoleCommandBarProps {
   baseId: string;
@@ -88,8 +88,8 @@ export function ConsoleCommandBar(props: ConsoleCommandBarProps) {
       >
         <label htmlFor={inputId} className="gridlock-console-label">
           {hasRefinableLayout
-            ? "Refine active corridor workspace"
-            : "Corridor investigation query"}
+            ? "Refine these results"
+            : "Ask about Texas data center filings"}
         </label>
         <div className="gridlock-console-input-row">
           <input
@@ -112,9 +112,9 @@ export function ConsoleCommandBar(props: ConsoleCommandBarProps) {
           <div className="gridlock-console-actions">
             <button type="submit" className="gridlock-action-btn" disabled={!canSubmit}>
               {isSubmitting
-                ? "Planning Workspace…"
+                ? "Building view…"
                 : hasRefinableLayout
-                  ? "Refine workspace"
+                  ? "Update view"
                   : "Investigate"}
             </button>
             {showReset ? (

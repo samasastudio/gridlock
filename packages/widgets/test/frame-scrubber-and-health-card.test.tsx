@@ -64,10 +64,10 @@ describe("<FrameTimelineScrubber /> (Ticket #39)", () => {
       const getSelectedTabText = () =>
         container.querySelector('[role="tab"][aria-selected="true"]')?.textContent ?? "";
 
-      assert.match(getSelectedTabText(), /Turn 1/);
+      assert.match(getSelectedTabText(), /Oct 27, 2026/);
 
       const branchTab = Array.from(container.querySelectorAll("button")).find(
-        (tab) => tab.getAttribute("role") === "tab" && tab.textContent?.includes("Branch")
+        (tab) => tab.getAttribute("role") === "tab" && tab.textContent?.includes("What-If")
       );
       assert.ok(branchTab);
 
@@ -75,7 +75,7 @@ describe("<FrameTimelineScrubber /> (Ticket #39)", () => {
         branchTab.click();
       });
 
-      assert.match(getSelectedTabText(), /Branch/);
+      assert.match(getSelectedTabText(), /What-If/);
 
       await act(async () => {
         root.render(
@@ -90,7 +90,7 @@ describe("<FrameTimelineScrubber /> (Ticket #39)", () => {
         );
       });
 
-      assert.match(getSelectedTabText(), /Turn 1/);
+      assert.match(getSelectedTabText(), /Oct 27, 2026/);
     });
   });
 

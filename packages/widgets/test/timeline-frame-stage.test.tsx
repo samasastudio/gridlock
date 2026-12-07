@@ -3,7 +3,6 @@ import { describe, test } from "node:test";
 import { act, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
-  CANONICAL_MILESTONE_LABEL,
   SCENARIO_BRANCH_WATERMARK,
   type FrameTimelineNode,
 } from "@samasastudio/gridlock-core";
@@ -50,7 +49,7 @@ describe("TimelineFrameStage Scrubber (Ticket #34 Phase 1)", () => {
       ssrHtml.matchAll(/<span class="gridlock-timeline-tab-sub">([^<]+)<\/span>/g),
       (m) => m[1]
     );
-    assert.deepEqual(ssrSublabels, ["1 filing", "2 filings", "Projection", "Projection"]);
+    assert.deepEqual(ssrSublabels, ["1 filing", "2 filings", "What-If", "What-If"]);
 
     const baselineNode: FrameTimelineNode = {
       ...nodes[0]!,
@@ -95,7 +94,7 @@ describe("TimelineFrameStage Scrubber (Ticket #34 Phase 1)", () => {
 
     const emptyHtml = renderToStaticMarkup(<TimelineFrameStage nodes={[]} onSelectIllustration={() => {}} />);
     assert.match(emptyHtml, /data-empty-timeline="true"/);
-    assert.match(emptyHtml, /0 Generated Illustrations recorded/);
+    assert.match(emptyHtml, /0 timeline illustrations recorded/);
     assert.doesNotMatch(emptyHtml, /role="tab"/);
 
     await withWidgetDom(async ({ window: win, container, root }) => {
@@ -109,22 +108,15 @@ describe("TimelineFrameStage Scrubber (Ticket #34 Phase 1)", () => {
 
       const getTabs = () => Array.from(container.querySelectorAll('[role="tab"]'));
       assert.deepEqual(
-        getTabs().map((tab) => tab.textContent?.replace(/\s+/g, " ").trim()),
-        [
-          "Turn 1 1 filing",
-          "Turn 2 2 filings",
-          "Branch · Turn 3 Projection",
-          "Branch · Turn 4 Projection",
-        ]
-      );
-      assert.deepEqual(
         getTabs().map((tab) => tab.querySelector(".gridlock-timeline-tab-sub")?.textContent?.trim()),
-        ["1 filing", "2 filings", "Projection", "Projection"]
+        ["1 filing", "2 filings", "What-If", "What-If"]
       );
+      assert.equal(getTabs()[2]?.textContent?.includes("What-If"), true);
+      assert.equal(getTabs()[3]?.textContent?.includes("What-If"), true);
       assert.equal(getTabs()[1]?.getAttribute("aria-selected"), "true");
       assert.equal(getTabs()[1]?.getAttribute("tabindex"), "0");
       assert.equal(getTabs()[0]?.getAttribute("tabindex"), "-1");
-      assert.match(container.textContent ?? "", new RegExp(CANONICAL_MILESTONE_LABEL));
+      assert.match(container.textContent ?? "", /Verified Filing/);
       assert.equal(container.querySelector("img")?.getAttribute("src"), "https://cdn.example.com/t2-valid.webp");
 
       const pressKey = async (tabIndex: number, key: string) => {
@@ -138,7 +130,7 @@ describe("TimelineFrameStage Scrubber (Ticket #34 Phase 1)", () => {
       assert.equal(win.document.activeElement, getTabs()[2]);
       assert.equal(container.querySelector(".gridlock-timeline-viewport")?.getAttribute("data-branch"), "true");
       assert.equal(container.querySelector(".gridlock-status-badge")?.getAttribute("data-tone"), "alert");
-      assert.match(container.textContent ?? "", new RegExp(SCENARIO_BRANCH_WATERMARK));
+      assert.match(container.textContent ?? "", /What-If Preview \(Unverified\)/);
 
       await pressKey(2, "End");
       assert.equal(getTabs()[3]?.getAttribute("aria-selected"), "true");
@@ -190,16 +182,9 @@ describe("TimelineFrameStage Scrubber (Ticket #34 Phase 1)", () => {
       await act(async () => {
         root.render(<TimelineFrameStage nodes={[siblingBranch, nodes[0]!, nodes[3]!, nodes[1]!, b1WholeSec]} onSelectIllustration={() => {}} />);
       });
-      assert.deepEqual(
-        getTabs().map((tab) => tab.textContent?.replace(/\s+/g, " ").trim()),
-        [
-          "Turn 1 1 filing",
-          "Turn 2 2 filings",
-          "Branch 1 · Turn 3 Projection",
-          "Branch 2 · Turn 3 Projection",
-          "Branch · Turn 4 Projection",
-        ]
-      );
+      assert.equal(getTabs().length, 5);
+      assert.match(getTabs()[2]?.textContent ?? "", /What-If 1 · /);
+      assert.match(getTabs()[3]?.textContent ?? "", /What-If 2 · /);
       assert.equal(container.querySelector(".gridlock-timeline-viewport")?.getAttribute("data-illustration-id"), seeded.t2.illustrationId);
       assert.match(getTabs()[2]?.id ?? "", new RegExp(`${seeded.b1.illustrationId}$`));
       assert.match(getTabs()[3]?.id ?? "", /illustration_branch_t3_sibling$/);
@@ -209,5 +194,67 @@ describe("TimelineFrameStage Scrubber (Ticket #34 Phase 1)", () => {
       });
       assert.equal(getTabs()[0]?.querySelector(".gridlock-timeline-tab-sub")?.textContent?.trim(), "Baseline");
     });
+  });
+
+  test("Formats all four filingDateRange branches (single day, same month, cross-month, cross-year) and plain-English alt text", async () => {
+    const seeded = await seedTestFrameTimeline();
+    const baseNode = seeded.timeline.nodes[0]!;
+    const branchNode = seeded.timeline.nodes[2]!;
+
+    const makeRangeNode = (
+      id: string,
+      turnNumber: number,
+      earliest: string,
+      latest: string
+    ): FrameTimelineNode => ({
+      ...baseNode,
+      plate: {
+        ...baseNode.plate,
+        illustrationId: id,
+        interactionId: `inter_${id}`,
+        turnNumber,
+      },
+      filingDateRange: { earliest, latest },
+    });
+
+    const singleDay = makeRangeNode("ill_single_day", 1, "2026-09-14", "2026-09-14");
+    const sameMonth = makeRangeNode("ill_same_month", 2, "2025-03-04", "2025-03-28");
+    const crossMonth = makeRangeNode("ill_cross_month", 3, "2025-01-10", "2025-06-22");
+    const crossYear = makeRangeNode("ill_cross_year", 4, "2026-02-01", "2027-08-15");
+    const whatIfDated: FrameTimelineNode = {
+      ...branchNode,
+      plate: {
+        ...branchNode.plate,
+        illustrationId: "ill_whatif_dated",
+        turnNumber: 5,
+      },
+      filingDateRange: { earliest: "2026-09-14", latest: "2026-09-14" },
+    };
+
+    const html = renderToStaticMarkup(
+      <TimelineFrameStage
+        nodes={[singleDay, sameMonth, crossMonth, crossYear, whatIfDated]}
+        activeIllustrationId="ill_whatif_dated"
+        onSelectIllustration={() => {}}
+        apiBaseUrl=""
+      />
+    );
+
+    const tabLabels = Array.from(
+      html.matchAll(
+        /<span class="gridlock-timeline-tab-head">(?:<span[^>]*><\/span>)?<span>([^<]+)<\/span><\/span>/g
+      ),
+      (m) => m[1]
+    );
+    assert.deepEqual(tabLabels, [
+      "Sep 14, 2026",
+      "Mar 2025",
+      "Jan–Jun 2025",
+      "2026–2027",
+      "What-If · Sep 14, 2026",
+    ]);
+    assert.match(html, /alt="What-If Preview \(Unverified\) · Sep 14, 2026 \(ill_whatif_dated\)"/);
+    assert.doesNotMatch(html, /Turn 5/);
+    assert.doesNotMatch(html, /Scenario Branch \/ Unverified Projection/);
   });
 });

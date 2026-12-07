@@ -16,7 +16,7 @@ export interface TimelineProvenanceSectionProps {
 }
 
 function formatTurnLabel(hop: ProvenanceHop): string {
-  return hop.isBranch ? `Branch · Turn ${hop.turnNumber}` : `Turn ${hop.turnNumber}`;
+  return hop.isBranch ? `What-If · Update ${hop.turnNumber}` : `Update ${hop.turnNumber}`;
 }
 
 function ProvenanceHopRow(props: {
@@ -121,7 +121,7 @@ export function TimelineProvenanceSection(props: TimelineProvenanceSectionProps)
         data-disclosure="provenance"
       >
         <summary className="gridlock-timeline-disclosure-summary">
-          <span>Inspect Stateful Painter provenance ({hops.length} {hops.length === 1 ? "turn" : "turns"})</span>
+          <span>Image generation history ({hops.length} {hops.length === 1 ? "update" : "updates"})</span>
         </summary>
         <div className="gridlock-timeline-disclosure-body">
           <div className="gridlock-timeline-invariant-strip">

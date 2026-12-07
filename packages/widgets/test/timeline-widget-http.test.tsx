@@ -4,7 +4,7 @@ import { describe, test } from "node:test";
 import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
 import { extractStylesheetText } from "./helpers/dom-harness.ts";
 import {
-  CANONICAL_MILESTONE_LABEL, isWebpBuffer, FrameTimelineResponseSchema, SCENARIO_BRANCH_WATERMARK, type GridlockRepository,
+  isWebpBuffer, FrameTimelineResponseSchema, SCENARIO_BRANCH_WATERMARK, type GridlockRepository,
 } from "@samasastudio/gridlock-core";
 import { fetchFrameTimelineSnapshot, GridlockTimelineWidget } from "../src/index.ts";
 import { seedTestFrameTimeline, withTestTimelineServer } from "./helpers/timeline-fixtures.ts";
@@ -24,7 +24,7 @@ describe("<GridlockTimelineWidget /> Multi-Mode Shell, KPIs & Adaptive Summary (
     const loadingHtml = renderToStaticMarkup(<GridlockTimelineWidget apiBaseUrl="https://api.example.com" timelineId="texas-corridor-main" />);
     assert.match(loadingHtml, /data-gridlock-theme="inherit"/);
     assert.match(loadingHtml, /data-loading-placeholder="frame-timeline"/);
-    assert.match(loadingHtml, /Corridor Frame Timeline/);
+    assert.match(loadingHtml, /Filing Timeline/);
     assert.match(loadingHtml, /texas-corridor-main/);
     assert.doesNotMatch(loadingHtml, /<progress/);
 
@@ -63,8 +63,8 @@ describe("<GridlockTimelineWidget /> Multi-Mode Shell, KPIs & Adaptive Summary (
       assert.doesNotMatch(html, new RegExp(SCENARIO_BRANCH_WATERMARK));
       assert.deepEqual(readKpiValues(html), [2, 2, 2]);
       for (const pattern of [
-        new RegExp(`data-illustration-id="${seeded.t2.illustrationId}"`), /data-branch="false"/, new RegExp(CANONICAL_MILESTONE_LABEL), /4 Generated Illustrations/,
-        /Canonical Milestones/, new RegExp(`head ${seeded.t2.illustrationId}`), /Scenario Branches/, /90-day ephemeral projections/, /Linked Filings/, /distinct TDLR project IDs/,
+        new RegExp(`data-illustration-id="${seeded.t2.illustrationId}"`), /data-branch="false"/, /Verified Filing/, /4 Timeline Updates/,
+        /Verified Filings/, new RegExp(`latest ${seeded.t2.illustrationId}`), /What-If Previews/, /90-day what-if previews/, /Linked Filings/, /distinct TDLR project IDs/,
         /250,000 sq ft structural steel erection and chilled-water loop expansion/, /TABS2027003697/, /Construction Started/, /\$125,000,000/, /250,000 sq ft/, /2026-10-28/,
         /TABS2027004200/, /140,000 sq ft adjacent switchgear interconnect building/, /\$65,000,000/,
       ]) {
@@ -88,8 +88,8 @@ describe("<GridlockTimelineWidget /> Multi-Mode Shell, KPIs & Adaptive Summary (
 
     const branchHtml = renderToStaticMarkup(<GridlockTimelineWidget timeline={seeded.timeline} selectedIllustrationId={seeded.b1.illustrationId} apiBaseUrl="" />);
     for (const pattern of [
-      new RegExp(`data-illustration-id="${seeded.b1.illustrationId}"`), /data-branch="true"/, /data-tone="alert"/, new RegExp(SCENARIO_BRANCH_WATERMARK),
-      /Simulate \+400MW ERCOT substation interconnection delay/, /Unverified projection/, new RegExp(`Forked from Turn 2 \\(${seeded.t2.illustrationId}\\)`), /Expires/,
+      new RegExp(`data-illustration-id="${seeded.b1.illustrationId}"`), /data-branch="true"/, /data-tone="alert"/, /What-If Preview \(Unverified\)/,
+      /Simulate \+400MW ERCOT substation interconnection delay/, /Unverified projection/, new RegExp(`Based on .+ \\(${seeded.t2.illustrationId}\\)`), /Expires/,
     ]) {
       assert.match(branchHtml, pattern);
     }
@@ -105,15 +105,15 @@ describe("<GridlockTimelineWidget /> Multi-Mode Shell, KPIs & Adaptive Summary (
       edges: [],
     });
     const baselineHtml = renderToStaticMarkup(<GridlockTimelineWidget timeline={zeroObsTimeline} apiBaseUrl="" />);
-    assert.match(baselineHtml, /Corridor baseline canvas initialized prior to incremental filing delta turns\./);
-    assert.match(baselineHtml, /Baseline Turn 1/);
-    assert.match(baselineHtml, /1 Generated Illustration(?!s)/);
+    assert.match(baselineHtml, /Initial baseline illustration created before filing updates were recorded\./);
+    assert.match(baselineHtml, /Baseline · /);
+    assert.match(baselineHtml, /1 Timeline Update(?!s)/);
 
     const emptyTimeline = FrameTimelineResponseSchema.parse({ timelineId: "empty-corridor", activeCanonicalIllustrationId: null, nodes: [], edges: [] });
     const emptyHtml = renderToStaticMarkup(<GridlockTimelineWidget timeline={emptyTimeline} />);
     assert.deepEqual(readKpiValues(emptyHtml), [0, 0, 0]);
-    assert.match(emptyHtml, /awaiting Turn 1 bootstrap/);
-    assert.match(emptyHtml, /0 Generated Illustrations/);
+    assert.match(emptyHtml, /awaiting first filing/);
+    assert.match(emptyHtml, /0 Timeline Updates/);
     assert.match(emptyHtml, /data-empty-timeline="true"/);
 
     let force500 = true;

@@ -41,15 +41,15 @@ An agent that evolves a Generated Illustration across time by painting only incr
 _Avoid_: Stateless image generator, tile server
 
 **Generated Illustration**:
-An archival illustration representing the state of a regional corridor or a Project at a specific point in a Frame Timeline.
+An archival illustration representing the state of Texas compute infrastructure filings or a Project at a specific point in a Frame Timeline.
 _Avoid_: Visual Plate, slippy map tile, raw render
 
 **Frame Timeline**:
-An ordered timeline of Generated Illustrations showing how a corridor or Project changes across historical milestones, plus optional Scenario Branches forked from any prior frame.
+An ordered timeline of Generated Illustrations showing how Texas compute infrastructure filings change over time, plus optional what-if previews based on any prior update.
 _Avoid_: Lineage, image gallery, chat history
 
 **Scenario Branch**:
-A speculative, watermarked Generated Illustration forked from an existing frame on a Frame Timeline to explore a reader's what-if prompt, clearly labeled as unverified and kept separate from verified historical frames.
+A speculative, watermarked Generated Illustration based on an existing update in a Frame Timeline to preview a reader's what-if prompt, clearly labeled as unverified and kept separate from verified filing updates.
 _Avoid_: Canonical frame, verified projection
 
 ### Investigation Workspace
@@ -71,3 +71,11 @@ _Avoid_: Telemetry run, telemetry
 **Efficiency Scorecard**:
 A cumulative summary tracking how often deterministic code handled runs versus AI agents, how many tokens and costs were avoided, and how quickly repairs paid for themselves.
 _Avoid_: Efficiency Ledger, telemetry summary, raw log dump, vanity metrics
+
+## Visitor-Facing UI Copy vs. Internal Terms
+
+Keep `GLOSSARY.md` terms for code symbols, schemas, ADRs, and architecture docs, not as blanket labels in user-facing UI. In headings, buttons, form labels, starter chips, and empty states:
+
+- Write plain English a visitor understands immediately (`Filing Timeline`, `Filing Explorer`, `Filing History`, `Project Comparison`, `Scraper Health & Cost Savings`, `What-If Preview`, `Compare with Actual`).
+- Avoid repeating `"corridor"` as a generic noun for filings, queries, or consoles; reserve it only for actual geographic or illustration prompt context.
+- Avoid multiverse or internal pipeline jargon (`Forking Turn`, `Canonical`, `Scenario Branch`, `Hydrated workspace cards`, `Autonomous repair amortization`) in visible copy; show actual TDLR filing dates on timeline updates instead of bare turn numbers.
