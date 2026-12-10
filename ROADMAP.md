@@ -33,7 +33,7 @@ Gridlock is an **editorial civic publishing pipeline**, not a high-QPS platform.
   - Treat the Out-of-Band Repair Agent (`#5`) as an on-demand utility invoked only when a real `selector_anomaly` occurs, without adding extra automated retry infrastructure.
 - **Completed in Post-MVP Fast-Follow (Wave 6 — `gridlock` repo)**:
   - **Done (`#39` & `#40` / `#10`)**: Shipped `FrameTimelineScrubber`, `ConnectorHealthCard`, `WorkspaceCardErrorBoundary`, `WorkspaceLayoutRenderer`, `submitInvestigationPlan`, `<GridlockConsoleWidget />` (idle zero-token load, 3 starter queries, live `/api/investigate/plan` refinement), TDLR filing-date labels (`filedOn` / `filingDateRange`), and plain-English visitor copy in `@samasastudio/gridlock-widgets@0.3.0`.
-  - **Tracked Separately (`samasastudio/profile-site#7`)**: Mounting `<GridlockConsoleWidget />` in a dedicated **Investigate** tab on `/work/gridlock` alongside **Display** and **Under the Hood** (no secondary Field Notes multi-essay embeds).
+  - **Done (`samasastudio/profile-site#7` closed)**: Mounted `<GridlockConsoleWidget />` in a dedicated **Investigate** tab on `/work/gridlock` alongside **Display** and **Under the Hood** (`profile-site` PR `#9`, no secondary Field Notes multi-essay embeds).
 
 ---
 
@@ -211,7 +211,7 @@ flowchart TD
         - [x] **Happy Path**: `POST /api/investigate/plan` plans via `gemini-3.8-flash`, deterministically hydrates props from repository records with SHA-256 citations, supports in-place `currentLayout` refinement, and records run spans.
         - [x] **Sad Path**: Rejects empty/oversized/malformed bodies (`400` at `0` tokens) and non-`POST` (`405`), returns a valid empty-state `WorkspaceLayout` on zero matching records, and fails closed (`422`/`502`) on malformed Gemini JSON, unknown components, or fabricated IDs.
 
-- [ ] **[`gridlock#10`](https://github.com/samasastudio/gridlock/issues/10) — `<GridlockConsoleWidget />` & 5 Atlas Dossier Workspace Layout Cards (Seam 4 UI)** *(Parent tracker — `#38` merged; `#39` and `#40` moved to Wave 6 Post-MVP Fast-Follow)*
+- [x] **[`gridlock#10`](https://github.com/samasastudio/gridlock/issues/10) — `<GridlockConsoleWidget />` & 5 Atlas Dossier Workspace Layout Cards (Seam 4 UI)** *(Parent tracker — closed with `#40`; `#38` merged in Wave 4, `#39` and `#40` completed in Wave 6)*
   - **Sub-issue (Completed)**:
     - [x] **[`gridlock#38`](https://github.com/samasastudio/gridlock/issues/38) — Atlas Dossier Filing & Comparative `Workspace Layout` Cards (Seam 4 UI Part 1)** (`~560` changed lines)
       - **Blocked by**: [`#36`](https://github.com/samasastudio/gridlock/issues/36)
@@ -279,9 +279,9 @@ flowchart TD
 
 ---
 
-### Wave 6 — Post-MVP Fast-Follow: Generative UI Console & Secondary Embeds
+### Wave 6 — Post-MVP Fast-Follow: Generative UI Console *(Completed)*
 
-*(Deferred until after Wave 5.5 UI/UX Hardening ships `@samasastudio/gridlock-widgets@0.2.0` and the hardened `/work/gridlock` layout. Reuse `DossierPrimitives`, the compact nested-card scale, and `TimelineFrameStage` directly with minimal scope.)*
+*(Completed — reuses `DossierPrimitives`, the compact nested-card scale, and `TimelineFrameStage` directly with minimal scope.)*
 
 - [x] **[`gridlock#39`](https://github.com/samasastudio/gridlock/issues/39) — Visual & Health `Workspace Layout` Cards, Renderer & Card Error Boundary (Seam 4 UI Part 2)**
   - **Blocked by**: [`#34`](https://github.com/samasastudio/gridlock/issues/34), [`#38`](https://github.com/samasastudio/gridlock/issues/38), [`#136`](https://github.com/samasastudio/gridlock/issues/136)
@@ -293,7 +293,7 @@ flowchart TD
 
 - [x] **[`gridlock#40`](https://github.com/samasastudio/gridlock/issues/40) — `<GridlockConsoleWidget />` Generative UI Workspace & Live Refinement (Seam 4 UI Part 3)** *(closes `#40` & `#10`)*
   - **Blocked by**: [`#37`](https://github.com/samasastudio/gridlock/issues/37), [`#39`](https://github.com/samasastudio/gridlock/issues/39)
-  - **Delivers**: `submitInvestigationPlan` (`investigate-client.ts`), `<GridlockConsoleWidget />` open-sheet workspace with investigative command bar (no chat transcript, 0 tokens on idle load), in-place `currentLayout` refinement, TDLR filing-date timeline labels, plain-English UI copy, CSF3 stories, live `/api/investigate/plan` seeding in `scripts/widget-workbench.mjs`, and `@samasastudio/gridlock-widgets@0.3.0`. Mounting `<GridlockConsoleWidget />` in the **Investigate** tab on `/work/gridlock` is tracked separately in `samasastudio/profile-site#7` (no secondary Field Notes embeds).
+  - **Delivers**: `submitInvestigationPlan` (`investigate-client.ts`), `<GridlockConsoleWidget />` open-sheet workspace with investigative command bar (no chat transcript, 0 tokens on idle load), in-place `currentLayout` refinement, TDLR filing-date timeline labels, plain-English UI copy, CSF3 stories, live `/api/investigate/plan` seeding in `scripts/widget-workbench.mjs`, and `@samasastudio/gridlock-widgets@0.3.0`. Mounted `<GridlockConsoleWidget />` in the **Investigate** tab on `/work/gridlock` via [`samasastudio/profile-site#7`](https://github.com/samasastudio/profile-site/issues/7) (`profile-site` PR `#9`; no secondary Field Notes embeds).
   - **Testing Validation Gate**:
     - [x] **Happy Path**: Renders validated multi-panel `WorkspaceLayout` views across all 5 card types, submits natural-language queries and in-place refinements against `POST /api/investigate/plan`, and links SHA-256 provenance across cards.
     - [x] **Sad Path**: Prevents duplicate concurrent query submissions while a request is in flight, renders zero-match empty-state workspaces cleanly, and renders a mineral error banner with retry when `POST /api/investigate/plan` returns `429`/`500` or fails.

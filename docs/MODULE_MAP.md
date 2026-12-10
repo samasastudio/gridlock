@@ -1,29 +1,17 @@
-# Domain Docs
+# Gridlock Domain & Module Map
 
 Single-context layout across all workspaces (`packages/*` share the root `GLOSSARY.md` and `docs/adr/`).
 
-## Before exploring, read these
+## Domain References
 
-- **[`GLOSSARY.md`](../../GLOSSARY.md)** at the repo root.
-- **[`docs/adr/`](../adr/)**: read the ADRs (`ADR-0001`–`ADR-0004`) that touch the area you are working in (`0001` topology, `0002` Firestore/GCS spine, `0003` bounded Gemini Interactions API, `0004` Clean Architecture `packages/core` layout).
-
-If an expected file doesn't exist yet, proceed silently rather than flagging its absence upfront; `/domain-modeling` creates or extends domain docs lazily as terms and decisions settle.
-
-## Use the glossary's vocabulary
-
-When your output names a domain concept (in an issue title, PR body, identifier, comment, or test name), use the canonical term in `GLOSSARY.md` (`npm run lint` blocks `_Avoid_` terms). If a needed concept isn't in `GLOSSARY.md` yet, reconsider inventing a new term or note the gap for `/domain-modeling`.
-
-## Flag ADR conflicts
-
-When a proposed change contradicts `ADR-0001`–`ADR-0004`, surface it explicitly:
-
-> _Contradicts ADR-0002 (Cloud Firestore and Cloud Storage Spine), but worth reopening because…_
+- **[`GLOSSARY.md`](../GLOSSARY.md)**: Canonical domain terms (`npm run lint` blocks `_Avoid_` terms).
+- **[`docs/adr/`](./adr/)**: Architectural Decision Records (`ADR-0001` topology, `ADR-0002` Firestore/GCS spine, `ADR-0003` bounded Gemini Interactions API, `ADR-0004` Clean Architecture `packages/core` layout). Surface any proposed ADR conflict explicitly before editing code.
 
 ## Codebase Module Map
 
 Consult this map before exploring so research and reviews open only the files for the active seam.
 
-- **Public entrypoints**: [`packages/core/src/index.ts`](../../packages/core/src/index.ts) (Composition Root), [`packages/core/src/interfaces/index.ts`](../../packages/core/src/interfaces/index.ts) (`@samasastudio/gridlock-core/schemas`, browser-safe), [`packages/widgets/src/index.ts`](../../packages/widgets/src/index.ts)
+- **Public entrypoints**: [`packages/core/src/index.ts`](../packages/core/src/index.ts) (Composition Root), [`packages/core/src/interfaces/index.ts`](../packages/core/src/interfaces/index.ts) (`@samasastudio/gridlock-core/schemas`, browser-safe), [`packages/widgets/src/index.ts`](../packages/widgets/src/index.ts)
 - **Shared core contracts & adapters**:
   - Schemas & ports: `packages/core/src/interfaces/` (`primitives.ts`, `constants.ts`, `adapter-contracts.ts`, `filing-models.ts`, `run-record-models.ts`, `repair-models.ts`, `painter-models.ts`, `workspace-layout-models.ts`, `ui-orchestration-models.ts`)
   - Adapters: `packages/core/src/adapters/` (`in-memory-repository.ts`, `http-loaders.ts`, `gemini-interactions-client.ts`, `sharp-image-encoder.ts`, `cloud-logging-sink.ts`)
@@ -38,5 +26,3 @@ Consult this map before exploring so research and reviews open only the files fo
   - Widgets: `GridlockTimelineWidget.tsx`, `TimelineFrameStage.tsx`, `TimelineComparisonStage.tsx`, `TimelineSummarySection.tsx`, `TimelineProvenanceSection.tsx`, `TimelineScenarioBranchSection.tsx`, `useTimelineBranching.ts`, `frame-timeline-client.ts`, `frame-timeline-model.ts`, `timeline-widget-styles.ts`
 - **Seam 4 (UI Orchestration Agent & Workspace Layout Cards)**:
   - Core: `use-cases/run-ui-orchestration-agent.ts`, `load-investigation-catalog.ts`, `hydrate-investigation-workspace.ts`; `helpers/investigate-orchestration-catalog.ts`, `investigate-orchestration-seam-catalog.ts`, `investigate-orchestration-prompt.ts`, `investigate-hydrator.ts`, `investigate-seam-hydrator.ts`, `investigate-provenance.ts`; `controllers/investigate-controller.ts`
-  - Widgets: `ProjectDossierCard.tsx`, `ObservationTimeline.tsx`, `MetricComparisonTable.tsx`, `workspace-card-model.ts`, `workspace-card-styles.ts`
-- **Shared widget primitives & tooling**: `DossierPrimitives.tsx`, `dossier-styles.ts`; `scripts/lint-checks.mjs`, `scripts/type-hygiene.mjs`, `scripts/widget-workbench.mjs`, `scripts/ensure-ext4-deps.sh`
