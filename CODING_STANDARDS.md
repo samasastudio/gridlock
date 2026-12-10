@@ -6,7 +6,7 @@ Read during pre-PR code reviews (Standards axis) and when designing modules acro
 
 ## 1. Branch, Pull Request & Slice Discipline
 
-- **Single Source of Truth**: Follow [`docs/agents/issue-tracker.md`](./docs/agents/issue-tracker.md) for issue chunking, branch naming, stacked PR mechanics, Editor Review Gate, merge rules, and opt-in GitHub inline reviews.
+- **Single Source of Truth**: Follow [`docs/PR_WORKFLOW.md`](./docs/PR_WORKFLOW.md) for issue chunking, branch naming, stacked PR mechanics, merge rules, and opt-in GitHub inline reviews.
 - **Pull Request Size (`<= 800` Lines, Target `<= 650-700`) & No Line-Golfing**: Enforced via `npm run check:pr-size` (and `--working-tree` during phase work). Never line-golf control flow or merge test assertions to fit a PR or file-line cap; chunk issues upfront into single-PR vertical slices and extract cohesive modules for file caps.
 - **Self-Contained Vertical Slices**: Every PR slice must wire and exercise newly introduced production symbols through a caller-facing seam (`npm run lint` enforces non-barrel unused exports). Keep PR review fixes proportional at the owning seam and reuse existing test seed helpers rather than duplicating setup.
 
