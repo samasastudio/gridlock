@@ -12,10 +12,11 @@ const GRIDLOCK_DOSSIER_BASE_STYLESHEET = `@layer base, gridlock-widgets;
     --gridlock-accent: var(--signal-coral, #e06d53);
     --gridlock-accent-ink: var(--accent-ink, light-dark(#a63a1f, var(--signal-coral, #e06d53)));
     --gridlock-radius: 0rem;
-    --gridlock-font-display: var(--font-display, "Geomanist", "Google Sans Flex", ui-sans-serif, system-ui, sans-serif);
+    --gridlock-font-display: var(--font-display, "Tinos", Georgia, serif);
     --gridlock-font-serif: var(--font-serif, "Tinos", Georgia, serif);
-    --gridlock-font-sans: var(--font-sans, "Google Sans Flex", ui-sans-serif, system-ui, sans-serif);
-    --gridlock-font-mono: var(--font-mono, "Google Sans Code", ui-monospace, SFMono-Regular, monospace);
+    --gridlock-font-sans: var(--font-sans, "Inter", ui-sans-serif, system-ui, sans-serif);
+    --gridlock-font-label: var(--font-label, "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace);
+    --gridlock-font-mono: var(--font-mono, "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace);
     color: var(--gridlock-ink); font-family: var(--gridlock-font-sans); font-size-adjust: from-font; line-height: 1.5; container-type: inline-size;
   }
   :where(.gridlock-dossier-surface) {
@@ -64,12 +65,13 @@ const GRIDLOCK_DOSSIER_BASE_STYLESHEET = `@layer base, gridlock-widgets;
   }
   :where(.gridlock-dossier-surface) ::selection { background-color: var(--gridlock-ink); color: var(--gridlock-paper); }
   :where(.gridlock-dossier-surface :is(h2, h3, h4, p, dl, dd, ol, figure)) { margin: 0; }
-  :where(.gridlock-dossier-surface :is(h2, h3, h4)) { font-family: var(--gridlock-font-display); font-size-adjust: cap-height from-font; }
+  :where(.gridlock-dossier-surface :is(h2, h3)) { font-family: var(--gridlock-font-display); font-weight: 400; font-synthesis-weight: none; font-size-adjust: cap-height from-font; }
+  :where(.gridlock-dossier-surface h4) { font-family: var(--gridlock-font-sans); font-weight: 600; }
   :where(:is(.gridlock-dossier-surface, .gridlock-timeline-stage) code) { font-family: var(--gridlock-font-mono); font-size-adjust: from-font; font-variant-numeric: tabular-nums; font-size: max(0.75rem, 0.875em); }
   :where(.gridlock-dossier-surface a) { text-underline-offset: 0.2em; }
   :where(.gridlock-repair-header) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-block-end: 1.35rem; margin-block-end: 1.75rem; border-block-end: 1px solid var(--gridlock-border); }
   :where(.gridlock-title-block) { display: flex; flex-direction: column; gap: 0.5rem; min-inline-size: 0; max-inline-size: 100%; }
-  :where(.gridlock-dossier-title) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-family: var(--gridlock-font-display); font-size: clamp(1.35rem, 1.15rem + 0.55cqi, 1.65rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; overflow-wrap: anywhere; }
+  :where(.gridlock-dossier-title) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-family: var(--gridlock-font-display); font-size: clamp(1.35rem, 1.15rem + 0.55cqi, 1.65rem); font-weight: 400; letter-spacing: -0.01em; line-height: 1.18; font-synthesis-weight: none; overflow-wrap: anywhere; }
   :where(.gridlock-connector-chip, .gridlock-project-chip) { display: inline-flex; align-items: center; max-inline-size: 100%; padding-block: 0.2rem; padding-inline: 0.5rem; border: 1px solid var(--gridlock-border-strong); border-radius: var(--gridlock-radius); background-color: var(--gridlock-card); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; overflow-wrap: anywhere; }
   :where(.gridlock-title-rule) { block-size: 2px; inline-size: 2.75rem; background-color: var(--gridlock-ink); }
   :where(.gridlock-header-controls) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; }
@@ -79,8 +81,8 @@ const GRIDLOCK_DOSSIER_BASE_STYLESHEET = `@layer base, gridlock-widgets;
   @container (width >= 42em) {
     :where(.gridlock-headline-stat + .gridlock-headline-stat) { padding-inline-start: 1.75rem; border-inline-start: 1px solid var(--gridlock-border); }
   }
-  :where(.gridlock-headline-stat dt) { font-family: var(--gridlock-font-sans); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gridlock-muted); }
-  :where(.gridlock-kpi-value) { display: block; contain: layout style; font-family: var(--gridlock-font-display); font-size-adjust: cap-height from-font; font-size: clamp(2rem, 1.65rem + 1.1vw, 2.75rem); font-weight: 900; letter-spacing: -0.03em; line-height: 1.02; font-variant-numeric: tabular-nums; color: var(--gridlock-ink); }
+  :where(.gridlock-headline-stat dt) { font-family: var(--gridlock-font-label); font-size: 0.75rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gridlock-muted); }
+  :where(.gridlock-kpi-value) { display: block; contain: layout style; font-family: var(--gridlock-font-sans); font-size-adjust: cap-height from-font; font-size: clamp(2rem, 1.65rem + 1.1vw, 2.75rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.08; font-variant-numeric: tabular-nums; color: var(--gridlock-ink); }
   :where(.gridlock-dossier-surface[data-gridlock-density="compact"], .gridlock-dossier-surface .gridlock-dossier-surface:not([data-gridlock-density="comfortable"])) :where(.gridlock-kpi-value) {
     font-size: clamp(1.375rem, 1.2rem + 0.65vw, 1.75rem);
     line-height: 1.08;

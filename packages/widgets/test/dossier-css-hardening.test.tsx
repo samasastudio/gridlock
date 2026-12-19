@@ -234,4 +234,35 @@ describe("Atlas Dossier CSS Hardening, Contrast & Hit Targets (Ticket #138)", ()
       assert.match(buttonTag, /style="left:[0-9.]+%;top:[0-9.]+%"/);
     }
   });
+
+  test("Seam G2.4: Option D single font hierarchy removes legacy fallbacks and pins Tinos 400 / Inter 600 / IBM Plex Mono 500 roles", () => {
+    const repairHtml = renderToStaticMarkup(
+      <GridlockRepairChangelogWidget {...HealedWithAmortization.args} theme="diurnal" apiBaseUrl="" />
+    );
+    const timelineHtml = renderToStaticMarkup(
+      <GridlockTimelineWidget {...CanonicalAndBranchTimeline.args} theme="diurnal" apiBaseUrl="" />
+    );
+    const baseCss = extractStylesheetText(repairHtml);
+    const timelineCss = extractStylesheetText(timelineHtml);
+
+    assert.doesNotMatch(baseCss, /Geomanist|Google Sans|Fairline/);
+    assert.doesNotMatch(timelineCss, /Geomanist|Google Sans|Fairline/);
+
+    const expectedRules: readonly RegExp[] = [
+      /--gridlock-font-display:\s*var\(--font-display,\s*"Tinos",\s*Georgia,\s*serif\);/,
+      /--gridlock-font-serif:\s*var\(--font-serif,\s*"Tinos",\s*Georgia,\s*serif\);/,
+      /--gridlock-font-sans:\s*var\(--font-sans,\s*"Inter",\s*ui-sans-serif,\s*system-ui,\s*sans-serif\);/,
+      /--gridlock-font-label:\s*var\(--font-label,\s*"IBM Plex Mono",\s*ui-monospace,\s*SFMono-Regular,\s*monospace\);/,
+      /--gridlock-font-mono:\s*var\(--font-mono,\s*"IBM Plex Mono",\s*ui-monospace,\s*SFMono-Regular,\s*monospace\);/,
+      /:where\(\.gridlock-dossier-surface :is\(h2,\s*h3\)\)\s*\{[^}]*font-family:\s*var\(--gridlock-font-display\);[^}]*font-weight:\s*400;[^}]*font-synthesis-weight:\s*none;/,
+      /:where\(\.gridlock-dossier-surface h4\)\s*\{[^}]*font-family:\s*var\(--gridlock-font-sans\);[^}]*font-weight:\s*600;/,
+      /:where\(\.gridlock-dossier-title\)\s*\{[^}]*font-family:\s*var\(--gridlock-font-display\);[^}]*font-weight:\s*400;[^}]*font-synthesis-weight:\s*none;/,
+      /:where\(\.gridlock-kpi-value\)\s*\{[^}]*font-family:\s*var\(--gridlock-font-sans\);[^}]*font-weight:\s*600;[^}]*font-variant-numeric:\s*tabular-nums;/,
+      /:where\(\.gridlock-headline-stat dt\)\s*\{[^}]*font-family:\s*var\(--gridlock-font-label\);[^}]*font-weight:\s*500;/,
+      /:where\(\.gridlock-section-heading\)\s*\{[^}]*font-family:\s*var\(--gridlock-font-label\);[^}]*font-weight:\s*500;/,
+    ];
+    for (const pattern of expectedRules) {
+      assert.match(baseCss, pattern);
+    }
+  });
 });

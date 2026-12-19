@@ -490,10 +490,11 @@ const INDEX_HTML = `<!doctype html>
     <title>Gridlock Widget Workbench</title>
     <style>
       :root {
-        --font-display: "Geomanist", "Google Sans Flex", system-ui, sans-serif;
+        --font-display: "Tinos", Georgia, serif;
         --font-serif: "Tinos", Georgia, serif;
-        --font-sans: "Google Sans Flex", system-ui, -apple-system, sans-serif;
-        --font-mono: "Google Sans Code", ui-monospace, SFMono-Regular, monospace;
+        --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+        --font-label: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+        --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
       }
       .dark {
         color-scheme: dark;

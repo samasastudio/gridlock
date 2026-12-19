@@ -2,7 +2,7 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
   :where(.gridlock-timeline-widget .gridlock-timeline-stage) { margin-block-start: 2.25rem; padding-block-start: 1.5rem; border-block-start: 1px solid var(--gridlock-border); }
   :where(.gridlock-timeline-stage) { display: flex; flex-direction: column; gap: 1rem; min-inline-size: 0; }
   :where(.gridlock-timeline-scrubber-bar) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; border-block-end: 1px solid var(--gridlock-border); padding-block-end: 0.5rem; }
-  :where(.gridlock-timeline-stage .gridlock-section-heading) { margin: 0; font-family: var(--gridlock-font-display); font-size-adjust: cap-height from-font; font-size: 0.875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gridlock-ink); }
+  :where(.gridlock-timeline-stage .gridlock-section-heading) { margin: 0; font-family: var(--gridlock-font-label); font-size: 0.875rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gridlock-ink); }
   :where(.gridlock-timeline-stage .gridlock-tab-list) { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; max-inline-size: 100%; }
   :where(.gridlock-timeline-tab) {
     position: relative;
@@ -146,9 +146,9 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
   }
   :where(.gridlock-lightbox-title) {
     margin: 0;
-    font-family: var(--gridlock-font-display);
+    font-family: var(--gridlock-font-sans);
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.2;
     color: var(--gridlock-ink);
   }
@@ -183,7 +183,7 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
     color: var(--gridlock-ink);
   }
   :where(.gridlock-timeline-fallback) { display: flex; flex-direction: column; justify-content: center; gap: 0.55rem; min-block-size: 13rem; padding: clamp(1rem, 3cqi, 1.75rem); background-color: var(--gridlock-card); color: var(--gridlock-ink); }
-  :where(.gridlock-timeline-fallback-head) { display: inline-flex; align-items: center; gap: 0.55rem; font-family: var(--gridlock-font-display); font-size: 0.9375rem; font-weight: 700; }
+  :where(.gridlock-timeline-fallback-head) { display: inline-flex; align-items: center; gap: 0.55rem; font-family: var(--gridlock-font-sans); font-size: 0.9375rem; font-weight: 600; }
   :where(.gridlock-timeline-fallback-copy) { margin: 0; max-inline-size: 62ch; font-size: 0.875rem; color: var(--gridlock-muted); overflow-wrap: anywhere; }
   :where(.gridlock-timeline-stage .gridlock-empty-row) { margin: 0; display: flex; align-items: center; gap: 0.55rem; padding-block: 1.25rem 0.25rem; font-size: 0.9375rem; color: var(--gridlock-ink); }
   :where(.gridlock-timeline-specimen) { display: flex; flex-direction: column; gap: 0.85rem; padding-block-start: 0.25rem; min-inline-size: 0; }
