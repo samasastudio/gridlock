@@ -188,9 +188,9 @@ const GRIDLOCK_WORKSPACE_CARD_STYLESHEET = `@layer gridlock-widgets {
     background-color: var(--gridlock-paper);
   }
   :where(.gridlock-workspace-card) :where(.gridlock-comparison-table tbody th) {
-    font-family: var(--gridlock-font-display);
+    font-family: var(--gridlock-font-sans);
     font-size: 0.9375rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.25;
     color: var(--gridlock-ink);
   }

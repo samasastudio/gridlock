@@ -47,7 +47,7 @@ export const GRIDLOCK_REPAIR_CHANGELOG_STYLESHEET = `@layer gridlock-widgets {
   }
   :where(.gridlock-changelog-section) { margin-block-start: 2.25rem; padding-block-start: 1.5rem; border-block-start: 1px solid var(--gridlock-border); }
   :where(.gridlock-changelog-bar) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; border-block-end: 1px solid var(--gridlock-border); padding-block-end: 0.5rem; }
-  :where(.gridlock-section-heading) { font-family: var(--gridlock-font-display); font-size: 0.875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gridlock-ink); }
+  :where(.gridlock-section-heading) { font-family: var(--gridlock-font-label); font-size: 0.875rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gridlock-ink); }
   :where(.gridlock-tab-list) { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
   :where(.gridlock-version-tab) {
     position: relative;
