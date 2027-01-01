@@ -7,18 +7,35 @@ export const RuntimeEnvModeSchema = z.enum(["service", "job"]);
 
 export type RuntimeEnvMode = z.infer<typeof RuntimeEnvModeSchema>;
 
-export const CloudRunRuntimeEnvSchema = z.object({
+const CloudRunBaseRuntimeEnvSchema = z.object({
   gcpProjectId: GcpProjectIdSchema,
   artifactBucketUri: GcsBucketUriSchema,
-  geminiApiKey: z.string().trim().min(1),
   port: z.number().int().min(1).max(65535),
   firestoreDatabaseId: z.string().trim().min(1).optional(),
   timelineId: z.string().trim().min(1),
   tdlrBaseUrl: HttpUrlSchema,
-  maxBranchesPerTimeline: z.number().int().positive(),
 });
 
-export type CloudRunRuntimeEnv = z.infer<typeof CloudRunRuntimeEnvSchema>;
+export const CloudRunServiceRuntimeEnvSchema = CloudRunBaseRuntimeEnvSchema;
+
+export type CloudRunServiceRuntimeEnv = z.infer<
+  typeof CloudRunServiceRuntimeEnvSchema
+>;
+
+export const CloudRunJobRuntimeEnvSchema = CloudRunBaseRuntimeEnvSchema.extend({
+  geminiApiKey: z.string().trim().min(1),
+});
+
+export type CloudRunJobRuntimeEnv = z.infer<typeof CloudRunJobRuntimeEnvSchema>;
+
+export const CloudRunRuntimeEnvSchema = z.union([
+  CloudRunJobRuntimeEnvSchema,
+  CloudRunServiceRuntimeEnvSchema,
+]);
+
+export type CloudRunRuntimeEnv =
+  | CloudRunServiceRuntimeEnv
+  | CloudRunJobRuntimeEnv;
 
 export const HealthzResponseSchema = z.object({
   status: z.literal("ok"),

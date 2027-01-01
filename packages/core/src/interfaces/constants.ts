@@ -31,7 +31,6 @@ export const SCENARIO_BRANCH_WATERMARK =
 export const CANONICAL_MILESTONE_LABEL =
   "Canonical Filing Milestone" as const;
 export const MAX_SCENARIO_PROMPT_LENGTH = 1_000;
-export const DEFAULT_MAX_BRANCHES_PER_TIMELINE = 25;
 export const RECENT_RUN_RECORDS_LIMIT = 50;
 
 export const DEFAULT_TDLR_SEARCH_FILTERS: readonly TdlrSearchFilter[] = [

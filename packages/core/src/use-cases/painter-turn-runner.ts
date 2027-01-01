@@ -3,7 +3,6 @@ import {
   ArtifactBucketUriSchema,
   DEFAULT_TIMELINE_ID,
   PAINTER_AGENT_MODEL,
-  SCENARIO_BRANCH_WATERMARK,
   RawCaptureSchema,
   type GeminiInteractionCreateRequest,
   type GeminiInteractionsClient,
@@ -21,7 +20,6 @@ import {
   classifyNonCompletedInteraction,
   classifyThrownPainterError,
   evaluateMilestoneObservations,
-  hasScenarioBranchRightsXmp,
   isExpiredOrRejectedPreviousInteraction,
   selectActiveCanonicalIllustration,
   type GeneratedIllustrationTurnSpec,
@@ -40,7 +38,7 @@ export interface PainterTurnDeps {
   artifactBucketUri?: string;
 }
 
-export interface PainterTurnContext {
+interface PainterTurnContext {
   timelineId: string;
   activeIllustration: GeneratedIllustration | null;
   now: Date;
@@ -83,7 +81,7 @@ function createPainterTurnContext(
   };
 }
 
-export async function preparePainterTurn(
+async function preparePainterTurn(
   input: { timelineId?: string; now?: Date; artifactBucketUri?: string },
   deps: PainterTurnDeps
 ): Promise<{ ctx: PainterTurnContext; existingPlates: GeneratedIllustration[] }> {
@@ -271,7 +269,7 @@ async function pinMilestoneRawCaptures(
 export async function finalizePaintedIllustrationTurn(
   ctx: PainterTurnContext,
   params: GeneratedIllustrationTurnSpec & {
-    operation: "bootstrapCanvas" | "paintMilestoneDelta" | "branchTimeline";
+    operation: "bootstrapCanvas" | "paintMilestoneDelta";
     stage: PainterStage;
     turn: PainterCompletedTurn;
     onCommitIllustration?: (plate: GeneratedIllustration, webpBuffer: Buffer) => Promise<void>;
@@ -284,8 +282,8 @@ export async function finalizePaintedIllustrationTurn(
     return failClosedPainter(ctx, { stage: params.stage, reason: "Gemini painter interaction missing required interaction.id", errorCode: "interaction_failed", tokensUsed, observations: params.observations });
   }
   const encoded = await ctx.imageEncoder(interaction.output_image, {
-    isBranch: params.isBranch,
-    watermarkText: params.isBranch ? SCENARIO_BRANCH_WATERMARK : null,
+    isBranch: false,
+    watermarkText: null,
   });
   if (!encoded.ok) {
     return failClosedPainter(ctx, { stage: params.stage, reason: encoded.reason, errorCode: "corrupt_or_empty_image", tokensUsed, interactionId, observations: params.observations });
@@ -293,14 +291,11 @@ export async function finalizePaintedIllustrationTurn(
   if (!isWebpBuffer(encoded.webpBuffer)) {
     return failClosedPainter(ctx, { stage: params.stage, reason: "Encoded Generated Illustration failed RIFF/WEBP bitstream validation", errorCode: "corrupt_or_empty_image", tokensUsed, interactionId, observations: params.observations });
   }
-  if (params.isBranch && !hasScenarioBranchRightsXmp(encoded.webpBuffer)) {
-    return failClosedPainter(ctx, { stage: params.stage, reason: "Encoded Scenario Branch illustration missing required XMP rights watermark metadata", errorCode: "corrupt_or_empty_image", tokensUsed, interactionId, observations: params.observations });
-  }
   const plate = buildGeneratedIllustrationRecord({ ...params, rebootstrappedFromParentWebp, timelineId: ctx.timelineId, interactionId, webpBuffer: encoded.webpBuffer, sha256: encoded.sha256, createdAt: ctx.now.toISOString(), artifactBucketUri: ctx.artifactBucketUri });
   await (params.onCommitIllustration
     ? params.onCommitIllustration(plate, encoded.webpBuffer)
     : ctx.repository.saveGeneratedIllustration(plate, encoded.webpBuffer));
-  if (!params.isBranch) await pinMilestoneRawCaptures(ctx.repository, plate.rawCaptureHashes);
+  await pinMilestoneRawCaptures(ctx.repository, plate.rawCaptureHashes);
   await recordAgenticStageRun(
     {
       stage: params.stage,
@@ -312,7 +307,7 @@ export async function finalizePaintedIllustrationTurn(
       ...(rebootstrappedFromParentWebp ? { illustrationCacheHitsDelta: 1 } : {}),
       startedAt: ctx.now,
       endedAt: turnEndedAt(ctx),
-      attributes: { timelineId: ctx.timelineId, illustrationId: plate.illustrationId, turnNumber: plate.turnNumber, isBranch: plate.isBranch },
+      attributes: { timelineId: ctx.timelineId, illustrationId: plate.illustrationId, turnNumber: plate.turnNumber, isBranch: false },
     },
     runRecordDeps(ctx)
   );

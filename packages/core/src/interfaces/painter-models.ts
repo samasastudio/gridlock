@@ -89,8 +89,6 @@ export type PainterErrorCode =
   | "timeline_already_bootstrapped"
   | "invalid_base_canvas"
   | "parent_not_found"
-  | "invalid_scenario_prompt"
-  | "branch_quota_exceeded"
   | "corrupt_or_empty_image"
   | "interaction_failed";
 
@@ -104,7 +102,7 @@ export type StatefulPainterResult =
     }
   | {
       status: "illustration_painted";
-      operation: "bootstrapCanvas" | "paintMilestoneDelta" | "branchTimeline";
+      operation: "bootstrapCanvas" | "paintMilestoneDelta";
       timelineId: string;
       illustration: GeneratedIllustration;
       webpBuffer: Buffer;

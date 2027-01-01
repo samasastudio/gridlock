@@ -191,7 +191,7 @@ run_cmd gcloud run deploy "$SERVICE_NAME" \
   --memory=512Mi \
   --concurrency=20 \
   --set-env-vars="GCP_PROJECT_ID=${GCP_PROJECT_ID},GRIDLOCK_ARTIFACT_BUCKET_URI=${GRIDLOCK_ARTIFACT_BUCKET_URI}" \
-  --set-secrets="GEMINI_API_KEY=${SECRET_NAME}:latest" \
+  --clear-secrets \
   --project="$GCP_PROJECT_ID" \
   --quiet
 

@@ -19,10 +19,8 @@ import {
 } from "./use-cases/painter-turn-runner.ts";
 import {
   bootstrapCanvas as bootstrapCanvasUseCase,
-  branchTimeline as branchTimelineUseCase,
   paintMilestoneDelta as paintMilestoneDeltaUseCase,
   type BootstrapCanvasInput,
-  type BranchTimelineInput,
   type PainterUseCaseDeps,
   type PaintMilestoneDeltaInput,
 } from "./use-cases/run-painter-agent.ts";
@@ -55,13 +53,14 @@ export {
   CANONICAL_EXEMPT_FIRESTORE_COLLECTIONS,
   CANONICAL_MILESTONE_LABEL,
   CandidateSelectorPatchSchema,
+  CloudRunJobRuntimeEnvSchema,
   CloudRunRuntimeEnvSchema,
+  CloudRunServiceRuntimeEnvSchema,
   ConnectorConfigSchema,
   ConnectorStatusSchema,
   DEFAULT_DAILY_LOOKBACK_MS,
   DEFAULT_EFFICIENCY_SCORECARD,
   DEFAULT_GCP_PROJECT_ID,
-  DEFAULT_MAX_BRANCHES_PER_TIMELINE,
   DEFAULT_TDLR_BASE_URL,
   DEFAULT_TDLR_CONNECTOR_CONFIG,
   DEFAULT_TDLR_SEARCH_FILTERS,
@@ -192,7 +191,6 @@ export { validateRetentionSpineConfig } from "./use-cases/validate-retention-con
 
 export type {
   BootstrapCanvasInput,
-  BranchTimelineInput,
   PaintMilestoneDeltaInput,
   PainterMilestoneGateOutcome,
 };
@@ -201,14 +199,7 @@ export type PainterDeps = Omit<PainterUseCaseDeps, "imageEncoder"> & {
   imageEncoder?: PainterImageEncoder;
 };
 
-export {
-  createTimelineBranchSlotTracker,
-  type TimelineBranchSlotTracker,
-} from "./use-cases/timeline-branch-slots.ts";
-
-export type GridlockHttpDeps = Omit<GridlockHttpControllerDeps, "imageEncoder"> & {
-  imageEncoder?: PainterImageEncoder;
-};
+export type GridlockHttpDeps = GridlockHttpControllerDeps;
 
 export async function evaluatePainterMilestoneGate(
   input: { timelineId?: string; observations: readonly Observation[]; now?: Date },
@@ -244,16 +235,6 @@ export async function paintMilestoneDelta(
   deps: PainterDeps
 ): Promise<StatefulPainterResult> {
   return paintMilestoneDeltaUseCase(input, {
-    ...deps,
-    imageEncoder: deps.imageEncoder ?? sharpImageEncoder,
-  });
-}
-
-export async function branchTimeline(
-  input: BranchTimelineInput,
-  deps: PainterDeps
-): Promise<StatefulPainterResult> {
-  return branchTimelineUseCase(input, {
     ...deps,
     imageEncoder: deps.imageEncoder ?? sharpImageEncoder,
   });
@@ -325,15 +306,9 @@ export async function handleGridlockHttpRequest(
   res: ServerResponse,
   deps: GridlockHttpDeps
 ): Promise<void> {
-  return handleGridlockHttpRequestController(req, res, {
-    ...deps,
-    imageEncoder: deps.imageEncoder ?? sharpImageEncoder,
-  });
+  return handleGridlockHttpRequestController(req, res, deps);
 }
 
 export function createGridlockHttpServer(deps: GridlockHttpDeps): Server {
-  return createGridlockHttpServerController({
-    ...deps,
-    imageEncoder: deps.imageEncoder ?? sharpImageEncoder,
-  });
+  return createGridlockHttpServerController(deps);
 }

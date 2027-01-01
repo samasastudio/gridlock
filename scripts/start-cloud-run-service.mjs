@@ -2,15 +2,11 @@ import { createGridlockHttpServer } from "../packages/core/dist/index.js";
 import { bootstrapCloudRunRuntime } from "./cloud-run-bootstrap.mjs";
 
 function main() {
-  const { config, repository, geminiClient, spanSink } =
-    bootstrapCloudRunRuntime("service");
+  const { config, repository } = bootstrapCloudRunRuntime("service");
 
   const server = createGridlockHttpServer({
     repository,
-    geminiClient,
-    spanSink,
     artifactBucketUri: config.artifactBucketUri,
-    maxBranchesPerTimeline: config.maxBranchesPerTimeline,
   });
 
   server.on("error", (error) => {

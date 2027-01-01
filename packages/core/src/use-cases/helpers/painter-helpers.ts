@@ -4,7 +4,6 @@ import {
   CANONICAL_MILESTONE_LABEL,
   GeneratedIllustrationSchema,
   PAINTER_AGENT_MODEL,
-  SCENARIO_BRANCH_WATERMARK,
   type GeminiInteractionResponse,
   type GeneratedIllustration,
   type Observation,
@@ -138,18 +137,11 @@ export function isGeneratedIllustrationActiveAt(plate: GeneratedIllustration, no
   return plate.expiresAt === null || Date.parse(plate.expiresAt) > now.getTime();
 }
 
-export function hasScenarioBranchRightsXmp(webpBuffer: Buffer): boolean {
-  return webpBuffer.includes(`<dc:rights>${SCENARIO_BRANCH_WATERMARK}</dc:rights>`, 0, "utf8");
-}
-
 export type GeneratedIllustrationTurnSpec = {
   parentPlate: GeneratedIllustration | null;
   observations: readonly Observation[];
   prompt: string;
-} & (
-  | { isBranch: false }
-  | { isBranch: true; scenarioPrompt: string; expiresAt: string }
-);
+};
 
 export function buildGeneratedIllustrationRecord(
   params: GeneratedIllustrationTurnSpec & {
@@ -164,24 +156,7 @@ export function buildGeneratedIllustrationRecord(
 ): GeneratedIllustration {
   const turnNumber = params.parentPlate ? params.parentPlate.turnNumber + 1 : 1;
   const interactionTag = createHash("sha256").update(params.interactionId).digest("hex").slice(0, 8);
-  const variant = params.isBranch
-    ? {
-        prefix: "branch",
-        storageDir: "branches/ephemeral",
-        epistemicLabel: SCENARIO_BRANCH_WATERMARK,
-        watermarkText: SCENARIO_BRANCH_WATERMARK,
-        expiresAt: params.expiresAt,
-        extra: { scenarioPrompt: params.scenarioPrompt },
-      }
-    : {
-        prefix: "plate",
-        storageDir: "illustrations",
-        epistemicLabel: CANONICAL_MILESTONE_LABEL,
-        watermarkText: null,
-        expiresAt: null,
-        extra: {},
-      };
-  const illustrationId = `${variant.prefix}_${params.timelineId}_t${turnNumber}_${interactionTag}_${params.sha256.slice(0, 8)}`;
+  const illustrationId = `plate_${params.timelineId}_t${turnNumber}_${interactionTag}_${params.sha256.slice(0, 8)}`;
   return GeneratedIllustrationSchema.parse({
     illustrationId,
     timelineId: params.timelineId,
@@ -195,15 +170,14 @@ export function buildGeneratedIllustrationRecord(
     triggeringObservationIds: params.observations.map((obs) => obs.id),
     rawCaptureHashes: Array.from(new Set(params.observations.map((obs) => obs.rawCaptureHash))),
     prompt: params.prompt,
-    storageUri: `${params.artifactBucketUri}/${variant.storageDir}/${params.timelineId}/${illustrationId}.webp`,
+    storageUri: `${params.artifactBucketUri}/illustrations/${params.timelineId}/${illustrationId}.webp`,
     mimeType: "image/webp",
     byteLength: params.webpBuffer.byteLength,
     sha256: params.sha256,
-    isBranch: params.isBranch,
-    ...variant.extra,
-    epistemicLabel: variant.epistemicLabel,
-    watermarkText: variant.watermarkText,
+    isBranch: false,
+    epistemicLabel: CANONICAL_MILESTONE_LABEL,
+    watermarkText: null,
     createdAt: params.createdAt,
-    expiresAt: variant.expiresAt,
+    expiresAt: null,
   });
 }

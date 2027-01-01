@@ -7,7 +7,6 @@ import {
   ARTIFACT_BUCKET_URI,
   ObservationSchema,
   bootstrapCanvas,
-  branchTimeline,
   createGridlockHttpServer,
   createInMemoryGridlockRepository,
   handleGridlockHttpRequest,
@@ -117,7 +116,7 @@ describe("Configurable artifactBucketUri Threading (Ticket #11 Slice 2b)", () =>
     assert.ok(first.rawCapture.storageUri.startsWith(`${customBucket}/artifacts/`));
   });
 
-  test("Stateful Painter Agent and HTTP POST /api/illustrations/branch emit storageUri under configured artifactBucketUri", async () => {
+  test("Stateful Painter Agent emits storageUri under configured artifactBucketUri", async () => {
     const repo = createInMemoryGridlockRepository();
     const { milestoneObs } = createPainterTestObservations();
     const pngB64 = createSamplePngBuffer().toString("base64");
@@ -154,13 +153,6 @@ describe("Configurable artifactBucketUri Threading (Ticket #11 Slice 2b)", () =>
     );
     assert.equal(delta.status, "illustration_painted");
     assert.ok(delta.illustration.storageUri.startsWith(`${customBucket}/illustrations/`));
-
-    const branch = await branchTimeline(
-      { parentInteractionId: delta.illustration.interactionId, scenarioPrompt: "Add 200MW substation" },
-      { repository: repo, geminiClient, artifactBucketUri: customBucket }
-    );
-    assert.equal(branch.status, "illustration_painted");
-    assert.ok(branch.illustration.storageUri.startsWith(`${customBucket}/branches/ephemeral/`));
   });
 
   test("Sad Path: invalid artifactBucketUri fails fast at 0 network calls, 0 Gemini tokens, and 0 repository writes", async () => {
@@ -196,13 +188,7 @@ describe("Configurable artifactBucketUri Threading (Ticket #11 Slice 2b)", () =>
       await assert.rejects(() =>
         bootstrapCanvas({ observations: [milestoneObs] }, { repository: repo, geminiClient, artifactBucketUri: badUri })
       );
-      await assert.rejects(() =>
-        branchTimeline(
-          { parentInteractionId: "inter_any", scenarioPrompt: "Test" },
-          { repository: repo, geminiClient, artifactBucketUri: badUri }
-        )
-      );
-      assert.throws(() => createGridlockHttpServer({ repository: repo, geminiClient, artifactBucketUri: badUri }));
+      assert.throws(() => createGridlockHttpServer({ repository: repo, artifactBucketUri: badUri }));
 
       assert.equal(networkCalls, 0);
       assert.equal(geminiCalls, 0);
@@ -212,20 +198,10 @@ describe("Configurable artifactBucketUri Threading (Ticket #11 Slice 2b)", () =>
   });
 
   test("Sad Path: handleGridlockHttpRequest returns HTTP 500 JSON on invalid artifactBucketUri across all routes without unhandled rejections", async () => {
-    let geminiCalls = 0;
     const repo = createInMemoryGridlockRepository();
-    const geminiClient: GeminiInteractionsClient = {
-      interactions: {
-        create: async () => {
-          geminiCalls += 1;
-          return { id: "inter_never", status: "completed" };
-        },
-      },
-    };
     const server = createHttpServer((req, res) => {
       void handleGridlockHttpRequest(req, res, {
         repository: repo,
-        geminiClient,
         artifactBucketUri: "https://not-gcs",
       });
     });
@@ -237,7 +213,6 @@ describe("Configurable artifactBucketUri Threading (Ticket #11 Slice 2b)", () =>
       const getBody = (await getRes.json()) as { error: string };
       assert.equal(getBody.error, "invalid_server_config");
 
-      assert.equal(geminiCalls, 0);
       assert.equal((await repo.listRunRecords()).length, 0);
     } finally {
       await new Promise<void>((resolve, reject) =>

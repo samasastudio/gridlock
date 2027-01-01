@@ -116,12 +116,3 @@ export function synthesizeMilestoneDeltaPrompt(
   const progressionVerb = parentPlate.turnNumber >= 3 ? "Further densify the mature" : "Expand the emerging";
   return `Paint an incremental infrastructure buildout update onto the parent illustration while strictly preserving exact camera angle, elevated oblique perspective, raised-relief topography, terrain contours, lighting, color palette, and all existing corridor infrastructure. ${progressionVerb} ${region} by adding and advancing only the newly observed buildout: ${visualContext}. ${TEXT_FREE_DIRECTIVE}`;
 }
-
-/** Synthesize a text-free speculative Scenario Branch prompt without requesting painted watermarks. */
-export function synthesizeScenarioBranchPrompt(parentPlate: GeneratedIllustration, scenarioPrompt: string): string {
-  const baselineNote =
-    parentPlate.turnNumber > 1
-      ? "multi-phase parent corridor illustration"
-      : "baseline parent corridor illustration";
-  return `Paint a speculative visual variation onto the ${baselineNote}, strictly preserving the parent camera angle, raised-relief topography, lighting, color palette, and editorial architectural illustration style while modifying the scene to depict: ${scenarioPrompt}. ${TEXT_FREE_DIRECTIVE}`;
-}

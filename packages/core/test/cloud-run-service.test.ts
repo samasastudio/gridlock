@@ -8,7 +8,6 @@ import assert from "node:assert/strict";
 import {
   ArtifactBucketUriSchema,
   DEFAULT_GCP_PROJECT_ID,
-  DEFAULT_MAX_BRANCHES_PER_TIMELINE,
   DEFAULT_TDLR_BASE_URL,
   DEFAULT_TIMELINE_ID,
   HealthzResponseSchema,
@@ -95,50 +94,63 @@ describe("Cloud Run Service /healthz, Runtime Env & Container (Issue #11 Slice 4
     }
   });
 
-  test("Happy Path: parseCloudRunRuntimeEnv validates required env vars, GOOGLE_CLOUD_PROJECT fallback, and defaults", () => {
+  test("Happy Path: parseCloudRunRuntimeEnv validates mode-specific env vars, GOOGLE_CLOUD_PROJECT fallback, and defaults without maxBranchesPerTimeline", () => {
     const parsed = parseCloudRunRuntimeEnv(
       {
         GOOGLE_CLOUD_PROJECT: "gen-lang-client-0450454349",
         GRIDLOCK_ARTIFACT_BUCKET_URI: "gs://gridlock-artifacts/",
-        GEMINI_API_KEY: "  test-secret-key  ",
       },
       { mode: "service" }
     );
 
     assert.equal(parsed.gcpProjectId, "gen-lang-client-0450454349");
     assert.equal(parsed.artifactBucketUri, "gs://gridlock-artifacts");
-    assert.equal(parsed.geminiApiKey, "test-secret-key");
+    assert.equal("geminiApiKey" in parsed, false);
+    assert.equal("maxBranchesPerTimeline" in parsed, false);
     assert.equal(parsed.port, 8080);
     assert.equal(parsed.firestoreDatabaseId, undefined);
     assert.equal(parsed.timelineId, DEFAULT_TIMELINE_ID);
     assert.equal(parsed.tdlrBaseUrl, DEFAULT_TDLR_BASE_URL);
-    assert.equal(parsed.maxBranchesPerTimeline, DEFAULT_MAX_BRANCHES_PER_TIMELINE);
 
     const custom = parseCloudRunRuntimeEnv(
       {
         GCP_PROJECT_ID: "gridlock-prod-01",
         GRIDLOCK_ARTIFACT_BUCKET_URI: "gs://gridlock-custom-bucket",
-        GEMINI_API_KEY: "another-secret",
+        GEMINI_API_KEY: "  another-secret  ",
         PORT: "9090",
         FIRESTORE_DATABASE_ID: "gridlock-db",
         GRIDLOCK_TIMELINE_ID: "west-texas-corridor",
         GRIDLOCK_TDLR_BASE_URL: "https://example.test/tdlr",
-        GRIDLOCK_MAX_BRANCHES_PER_TIMELINE: "12",
       },
       { mode: "job" }
     );
 
     assert.equal(custom.gcpProjectId, "gridlock-prod-01");
+    assert.equal(custom.geminiApiKey, "another-secret");
+    assert.equal("maxBranchesPerTimeline" in custom, false);
     assert.equal(custom.port, 9090);
     assert.equal(custom.firestoreDatabaseId, "gridlock-db");
     assert.equal(custom.timelineId, "west-texas-corridor");
     assert.equal(custom.tdlrBaseUrl, "https://example.test/tdlr");
-    assert.equal(custom.maxBranchesPerTimeline, 12);
   });
 
-  test("Sad Path: parseCloudRunRuntimeEnv fails fast with explicit diagnostics for missing/invalid vars and never leaks secret values", () => {
+  test("Sad Path: parseCloudRunRuntimeEnv requires GEMINI_API_KEY only in job mode and never leaks secret values", () => {
     assert.throws(
       () => parseCloudRunRuntimeEnv({}, { mode: "service" }),
+      (error: unknown) => {
+        assert.ok(error instanceof RuntimeEnvError);
+        assert.ok(error.missingKeys.includes("GCP_PROJECT_ID"));
+        assert.ok(error.missingKeys.includes("GRIDLOCK_ARTIFACT_BUCKET_URI"));
+        assert.equal(error.missingKeys.includes("GEMINI_API_KEY"), false);
+        assert.match(error.message, /GCP_PROJECT_ID/);
+        assert.match(error.message, /GRIDLOCK_ARTIFACT_BUCKET_URI/);
+        assert.equal(/GEMINI_API_KEY/.test(error.message), false);
+        return true;
+      }
+    );
+
+    assert.throws(
+      () => parseCloudRunRuntimeEnv({}, { mode: "job" }),
       (error: unknown) => {
         assert.ok(error instanceof RuntimeEnvError);
         assert.ok(error.missingKeys.includes("GCP_PROJECT_ID"));
@@ -161,7 +173,7 @@ describe("Cloud Run Service /healthz, Runtime Env & Container (Issue #11 Slice 4
             GEMINI_API_KEY: secretSentinel,
             PORT: "99999",
           },
-          { mode: "service" }
+          { mode: "job" }
         ),
       (error: unknown) => {
         assert.ok(error instanceof RuntimeEnvError);
@@ -174,7 +186,7 @@ describe("Cloud Run Service /healthz, Runtime Env & Container (Issue #11 Slice 4
     );
   });
 
-  test("Sad Path: scripts/start-cloud-run-service.mjs exits non-zero with explicit diagnostics when env vars are missing", () => {
+  test("Sad Path: scripts/start-cloud-run-service.mjs exits non-zero without requiring GEMINI_API_KEY", () => {
     const result = spawnSync(
       process.execPath,
       [join(REPO_ROOT, "scripts", "start-cloud-run-service.mjs")],
@@ -189,7 +201,7 @@ describe("Cloud Run Service /healthz, Runtime Env & Container (Issue #11 Slice 4
     assert.equal(result.status, 1);
     assert.match(result.stderr, /GCP_PROJECT_ID/);
     assert.match(result.stderr, /GRIDLOCK_ARTIFACT_BUCKET_URI/);
-    assert.match(result.stderr, /GEMINI_API_KEY/);
+    assert.equal(/GEMINI_API_KEY/.test(result.stderr), false);
   });
 
   test("Container Invariants: Dockerfile and .dockerignore target lean node:24-slim without Playwright or root Motion+ registry", () => {
@@ -213,30 +225,29 @@ describe("Cloud Run Service /healthz, Runtime Env & Container (Issue #11 Slice 4
   });
 
   test(
-    "Live Smoke Step 4 (opt-in LIVE_CLOUD_RUN_TEST=1): boots start-cloud-run-service.mjs against live GCP and serves /healthz + /api/* cleanly",
+    "Live Smoke Step 4 (opt-in LIVE_CLOUD_RUN_TEST=1): boots read-only start-cloud-run-service.mjs without GEMINI_API_KEY",
     { skip: !LIVE_CLOUD_RUN_TEST_ENABLED },
     async () => {
-      const apiKey = process.env.GEMINI_API_KEY?.trim() ?? "";
-      assert.ok(apiKey.length > 0, "LIVE_CLOUD_RUN_TEST=1 requires GEMINI_API_KEY");
       const port = await allocateFreePort();
       const projectId = process.env.GCP_PROJECT_ID?.trim() || DEFAULT_GCP_PROJECT_ID;
       const bucketUri = ArtifactBucketUriSchema.parse(
         process.env.GRIDLOCK_ARTIFACT_BUCKET_URI?.trim() || undefined
       );
       const baseUrl = `http://127.0.0.1:${port}`;
+      const childEnv: NodeJS.ProcessEnv = {
+        ...process.env,
+        PORT: String(port),
+        GCP_PROJECT_ID: projectId,
+        GRIDLOCK_ARTIFACT_BUCKET_URI: bucketUri,
+      };
+      delete childEnv.GEMINI_API_KEY;
 
       const child = spawn(
         process.execPath,
         [join(REPO_ROOT, "scripts", "start-cloud-run-service.mjs")],
         {
           cwd: REPO_ROOT,
-          env: {
-            ...process.env,
-            PORT: String(port),
-            GCP_PROJECT_ID: projectId,
-            GRIDLOCK_ARTIFACT_BUCKET_URI: bucketUri,
-            GEMINI_API_KEY: apiKey,
-          },
+          env: childEnv,
           stdio: ["ignore", "pipe", "pipe"],
         }
       );
@@ -251,14 +262,35 @@ describe("Cloud Run Service /healthz, Runtime Env & Container (Issue #11 Slice 4
         const healthBody = HealthzResponseSchema.parse((await healthRes.json()) as unknown);
         assert.equal(healthBody.status, "ok");
 
-        const [scorecardRes, changelogRes, timelineRes] = await Promise.all([
+        const [
+          apiHealthRes,
+          scorecardRes,
+          changelogRes,
+          timelineRes,
+          investigateRes,
+          branchRes,
+        ] = await Promise.all([
+          fetch(`${baseUrl}/api/health`),
           fetch(`${baseUrl}/api/efficiency/scorecard`),
           fetch(`${baseUrl}/api/repairs/changelog`),
           fetch(`${baseUrl}/api/illustrations/timeline`),
+          fetch(`${baseUrl}/api/investigate/plan`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ query: "retired endpoint" }),
+          }),
+          fetch(`${baseUrl}/api/illustrations/branch`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ interactionId: "retired", scenarioPrompt: "retired" }),
+          }),
         ]);
+        assert.equal(apiHealthRes.status, 200, `api health failed: ${stderr}`);
         assert.equal(scorecardRes.status, 200, `scorecard failed: ${stderr}`);
         assert.equal(changelogRes.status, 200, `changelog failed: ${stderr}`);
         assert.equal(timelineRes.status, 200, `timeline failed: ${stderr}`);
+        assert.equal(investigateRes.status, 404, `investigate should be 404: ${stderr}`);
+        assert.equal(branchRes.status, 404, `branch should be 404: ${stderr}`);
 
         const exitPromise = new Promise<number | null>((resolve) => {
           child.once("exit", (code) => resolve(code));
