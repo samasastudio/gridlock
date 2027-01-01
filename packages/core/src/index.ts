@@ -56,13 +56,9 @@ export {
   CANDIDATE_SELECTOR_PATCH_JSON_SCHEMA,
   CANONICAL_EXEMPT_FIRESTORE_COLLECTIONS,
   CANONICAL_MILESTONE_LABEL,
-  CONNECTOR_HEALTH_RECENT_RUNS_LIMIT,
   CandidateSelectorPatchSchema,
-  CitedObservationSchema,
-  CitedProjectSchema,
   CloudRunRuntimeEnvSchema,
   ConnectorConfigSchema,
-  ConnectorHealthCardNodeSchema,
   ConnectorStatusSchema,
   DEFAULT_DAILY_LOOKBACK_MS,
   DEFAULT_EFFICIENCY_SCORECARD,
@@ -85,31 +81,18 @@ export {
   GeneratedIllustrationSchema,
   HealthzResponseSchema,
   HttpUrlSchema,
-  InvestigatePlanRequestSchema,
-  InvestigatePlanResponseSchema,
   IsoCalendarDateSchema,
   MAX_CONCURRENCY,
-  MAX_INVESTIGATE_BODY_BYTES,
-  MAX_INVESTIGATE_QUERY_LENGTH,
-  MAX_ORCHESTRATION_CATALOG_PROJECTS,
-  MAX_PROJECTS_PER_CARD,
   MAX_RECORDS_PER_RUN,
   MAX_SCENARIO_PROMPT_LENGTH,
-  MAX_WORKSPACE_NODES,
   MILESTONE_COST_THRESHOLD_USD,
   MIN_POLITE_DELAY_MS,
-  MetricComparisonTableNodeSchema,
   NAIVE_COST_PER_TOKEN_USD,
   NINETY_DAYS_MS,
-  ORCHESTRATION_LAYOUT_SPEC_JSON_SCHEMA,
   ObservationSchema,
-  ObservationTimelineNodeSchema,
-  OrchestrationLayoutSpecSchema,
-  OrchestrationNodeSpecSchema,
   PAINTER_AGENT_MODEL,
   PERMITTED_GCS_DELETE_PREFIXES,
   PositiveIntegerStringSchema,
-  ProjectDossierCardNodeSchema,
   ProjectSchema,
   RECENT_RUN_RECORDS_LIMIT,
   REPAIR_AGENT_MODEL,
@@ -131,12 +114,7 @@ export {
   RuntimeEnvError,
   RuntimeEnvModeSchema,
   TTL_ENABLED_FIRESTORE_COLLECTIONS,
-  UI_ORCHESTRATION_AGENT_MODEL,
   UnknownConnectorError,
-  FrameTimelineScrubberNodeSchema,
-  WorkspaceCardNodeSchema,
-  WorkspaceCardTypeSchema,
-  WorkspaceLayoutSchema,
 } from "./interfaces/index.ts";
 export type * from "./interfaces/index.ts";
 
@@ -207,22 +185,9 @@ export {
   type GetFrameTimelineResult,
 } from "./use-cases/get-frame-timeline.ts";
 export {
-  hydrateInvestigationWorkspace,
-  type HydrateInvestigationWorkspaceDeps,
-  type HydrateInvestigationWorkspaceOptions,
-  type HydrateWorkspaceResult,
-} from "./use-cases/hydrate-investigation-workspace.ts";
-export {
   recordAgenticStageRun,
   recordStageRun,
 } from "./use-cases/record-run.ts";
-export {
-  runUiOrchestrationAgent,
-  type UiOrchestrationAgentDeps,
-  type UiOrchestrationAgentErrorCode,
-  type UiOrchestrationAgentInput,
-  type UiOrchestrationAgentResult,
-} from "./use-cases/run-ui-orchestration-agent.ts";
 export { parseCloudRunRuntimeEnv } from "./use-cases/runtime-env.ts";
 export { runOutOfBandRepairAgent } from "./use-cases/run-repair-agent.ts";
 export { validateRetentionSpineConfig } from "./use-cases/validate-retention-config.ts";

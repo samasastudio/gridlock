@@ -8,6 +8,8 @@ import {
   createCloudLoggingSpanSink,
   createGridlockHttpServer,
   createInMemoryGridlockRepository,
+  DEFAULT_EFFICIENCY_SCORECARD,
+  DEFAULT_TDLR_CONNECTOR_CONFIG,
   EfficiencyScorecardSchema,
   ingestTdlrFiling,
   recordAgenticStageRun,
@@ -515,5 +517,131 @@ describe("Efficiency Scorecard & Cloud Trace Spans (Ticket #4)", () => {
     assert.equal(scorecardAfterAbortedSweep.failedOrBlockedRunsCount, 2);
     assert.equal(emittedSpans.at(-1)?.stage, "tdlr_discovery_sweep");
     assert.equal(emittedSpans.at(-1)?.status, "aborted");
+  });
+
+  test("Decommissioned POST /api/investigate/plan returns 404 and historical ui_orchestration_agent / painter_branch_timeline RunRecord rows remain readable in scorecard and recordRunRecord transactions", async () => {
+    const legacyOrchestrationRun = RunRecordSchema.parse({
+      runId: "run_legacy_ui_orchestration_1",
+      stage: "ui_orchestration_agent",
+      execution_mode: "agentic",
+      status: "agentic_completed",
+      durationMs: 420,
+      rawByteLength: 0,
+      tokensUsed: 185,
+      naiveTokensAvoided: 0,
+      estimatedCostSavedUsd: 0,
+      interactionId: "inter_legacy_ui_1",
+      recordedAt: "2026-10-20T12:00:00.000Z",
+      expiresAt: null,
+    });
+    const legacyBranchRun = RunRecordSchema.parse({
+      runId: "run_legacy_painter_branch_1",
+      stage: "painter_branch_timeline",
+      execution_mode: "agentic",
+      status: "agentic_completed",
+      durationMs: 1200,
+      rawByteLength: 0,
+      tokensUsed: 140,
+      naiveTokensAvoided: 0,
+      estimatedCostSavedUsd: 0,
+      interactionId: "inter_legacy_branch_1",
+      recordedAt: "2026-10-20T12:05:00.000Z",
+      expiresAt: null,
+    });
+
+    const initialScorecard = EfficiencyScorecardSchema.parse({
+      ...DEFAULT_EFFICIENCY_SCORECARD,
+      agenticRunsCount: 2,
+      totalRunsCount: 2,
+      deterministicExecutionRatio: 0,
+      deterministicExecutionPercentage: 0,
+      actualTokensUsed: 325,
+      tokenReductionPercentage: 0,
+      updatedAt: "2026-10-20T12:05:00.000Z",
+      recentRuns: [legacyOrchestrationRun, legacyBranchRun],
+    });
+    const repository = createInMemoryGridlockRepository(
+      DEFAULT_TDLR_CONNECTOR_CONFIG,
+      initialScorecard
+    );
+
+    const apiServer = createGridlockHttpServer({ repository });
+    await new Promise<void>((resolve) =>
+      apiServer.listen(0, "127.0.0.1", resolve)
+    );
+    const apiPort = (apiServer.address() as AddressInfo).port;
+    const apiBaseUrl = `http://127.0.0.1:${apiPort}`;
+
+    try {
+      const investigateRes = await fetch(`${apiBaseUrl}/api/investigate/plan`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ query: "Show Red Oak filings" }),
+      });
+      assert.equal(investigateRes.status, 404);
+      const investigateBody = (await investigateRes.json()) as {
+        error: string;
+        message: string;
+      };
+      assert.equal(investigateBody.error, "not_found");
+
+      const beforeRes = await fetch(`${apiBaseUrl}/api/efficiency/scorecard`);
+      assert.equal(beforeRes.status, 200);
+      const beforeScorecard = EfficiencyScorecardSchema.parse(
+        await beforeRes.json()
+      );
+      assert.deepEqual(
+        beforeScorecard.recentRuns.map((run) => run.stage),
+        ["ui_orchestration_agent", "painter_branch_timeline"]
+      );
+
+      let observedLegacyStages: string[] = [];
+      const repairRun = RunRecordSchema.parse({
+        runId: "run_repair_after_legacy_1",
+        stage: "repair_agent",
+        connectorId: "tdlr-tabs",
+        execution_mode: "agentic",
+        status: "agentic_completed",
+        durationMs: 300,
+        rawByteLength: 0,
+        tokensUsed: 90,
+        naiveTokensAvoided: 0,
+        estimatedCostSavedUsd: 0,
+        interactionId: "inter_repair_after_legacy_1",
+        recordedAt: "2026-10-20T12:10:00.000Z",
+        expiresAt: null,
+      });
+      await repository.recordRunRecord(repairRun, (ctx) => {
+        observedLegacyStages = ctx.recentRuns.map((run) => run.stage);
+        return {
+          updatedScorecard: {
+            ...ctx.currentScorecard,
+            agenticRunsCount: ctx.currentScorecard.agenticRunsCount + 1,
+            totalRunsCount: ctx.currentScorecard.totalRunsCount + 1,
+            actualTokensUsed: ctx.currentScorecard.actualTokensUsed + 90,
+            updatedAt: repairRun.recordedAt,
+          },
+        };
+      });
+      assert.deepEqual(observedLegacyStages, [
+        "ui_orchestration_agent",
+        "painter_branch_timeline",
+      ]);
+
+      const afterRes = await fetch(`${apiBaseUrl}/api/efficiency/scorecard`);
+      assert.equal(afterRes.status, 200);
+      const afterScorecard = EfficiencyScorecardSchema.parse(
+        await afterRes.json()
+      );
+      assert.equal(afterScorecard.agenticRunsCount, 3);
+      assert.deepEqual(
+        afterScorecard.recentRuns.map((run) => run.stage),
+        ["ui_orchestration_agent", "painter_branch_timeline", "repair_agent"]
+      );
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        apiServer.close((err) => (err ? reject(err) : resolve()))
+      );
+    }
   });
 });

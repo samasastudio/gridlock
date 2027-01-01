@@ -14,7 +14,6 @@ import {
 } from "../interfaces/index.ts";
 import type { TimelineBranchSlotTracker } from "../use-cases/timeline-branch-slots.ts";
 import { CORS_HEADERS, sendJson, sendMethodNotAllowed } from "./http-utils.ts";
-import { handlePostInvestigatePlan } from "./investigate-controller.ts";
 import {
   handleGetFrameTimeline,
   handleGetIllustrationAsset,
@@ -116,11 +115,6 @@ export async function handleGridlockHttpRequest(
 
   if (pathname === "/api/illustrations/branch") {
     await handlePostIllustrationBranch(req, res, parsedUrl, resolvedDeps);
-    return;
-  }
-
-  if (pathname === "/api/investigate/plan") {
-    await handlePostInvestigatePlan(req, res, parsedUrl, resolvedDeps);
     return;
   }
 
