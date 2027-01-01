@@ -1,7 +1,7 @@
 # Gridlock — Execution Roadmap (`ROADMAP.md`)
 
 > **Parent Specification**: [`samasastudio/gridlock#1`](https://github.com/samasastudio/gridlock/issues/1)  
-> **Architecture & Domain**: [`GLOSSARY.md`](./GLOSSARY.md) · [`ADR-0001`](./docs/adr/0001-two-repo-google-cloud-topology.md) · [`ADR-0002`](./docs/adr/0002-firestore-and-cloud-storage-spine.md) · [`ADR-0003`](./docs/adr/0003-deterministic-first-bounded-ai.md) · [`ADR-0004`](./docs/adr/0004-clean-architecture-core-module-layout.md) · [`TDLR Site Access & Cadence`](./docs/connectors/tdlr-site-access-and-cadence.md)
+> **Architecture & Domain**: [`GLOSSARY.md`](./GLOSSARY.md) · [`ADR-0001`](./docs/adr/0001-two-repo-google-cloud-topology.md) · [`ADR-0002`](./docs/adr/0002-firestore-and-cloud-storage-spine.md) · [`ADR-0003`](./docs/adr/0003-deterministic-first-bounded-ai.md) · [`ADR-0004`](./docs/adr/0004-clean-architecture-core-module-layout.md) · [`ADR-0005`](./docs/adr/0005-decommission-investigate-and-read-only-api.md) · [`TDLR Site Access & Cadence`](./docs/connectors/tdlr-site-access-and-cadence.md)
 
 ---
 
@@ -24,16 +24,16 @@ gh api --paginate 'repos/samasastudio/gridlock/issues?state=open' \
 
 ## Editorial MVP Cut Line (Anti-Drift Scope)
 
-Gridlock is an **editorial civic publishing pipeline**, not a high-QPS platform. All core backend waves (`#2`–`#9`, `#17`, `#33`–`#37`) and two embeddable widgets (`<GridlockRepairChangelogWidget />` and `<GridlockTimelineWidget />`) are already merged on `main`. To ship a live public artifact quickly and retire external I/O risk:
+Gridlock is an **editorial civic publishing pipeline**, not a high-QPS platform. All core backend waves (`#2`–`#9`, `#17`, `#33`–`#37`) and two embeddable widgets (`<GridlockRepairChangelogWidget />` and `<GridlockTimelineWidget />`) were delivered on `main`. Per [`ADR-0005`](./docs/adr/0005-decommission-investigate-and-read-only-api.md), Seam 4 (`Investigate` / `<GridlockConsoleWidget />`) and public `Scenario Branch` writes were subsequently decommissioned so `gridlock-api` is 100% read-only (zero `GEMINI_API_KEY` mounted) and `@samasastudio/gridlock-widgets@0.4.0` exports strictly `<GridlockTimelineWidget />` and `<GridlockRepairChangelogWidget />`.
 
 - **In MVP (Wave 5 & Wave 5.5)**:
   - **Done (`#11` closed)**: Executed the **4-Step `#11` Live Smoke Spike** and deployed the `gridlock-api` Cloud Run Service, `gridlock-tdlr-sweep` daily/backfill Cloud Run Job (`0 14 * * 1-5` UTC), and Firestore/GCS spine on `gen-lang-client-0450454349`.
   - **Done (`profile-site#1` closed)**: Published `@samasastudio/gridlock-widgets@0.1.0` to GitHub Packages and mounted `<GridlockTimelineWidget />` and `<GridlockRepairChangelogWidget />` on `/work/gridlock` in `profile-site` with Firebase Hosting `/api/**` rewrites targeting `gridlock-api` (live at `https://gen-lang-client-0450454349.web.app/work/gridlock`).
   - **Done (`#136` closed)**: Wave 5.5 UI/UX Hardening & MVP Polish — fixed the React 19 / Tailwind v4 CSS cascade layer collision, separated `/work/gridlock` into **Display** and **Under the Hood** tabs (`profile-site#6`), rewrote the **Stateful Painter Agent** prompt for text-free visual corridor illustrations and re-seeded the 4 canonical frames (`gridlock-tdlr-sweep-mgfj7`), collapsed bulk Turn **Observations** and **Raw Capture** hashes, repaired the mobile `/` header/fold layout, converted `.ttf` fonts to subsetted `.woff2` with route lazy-loading, and shipped `@samasastudio/gridlock-widgets@0.2.1` + `profile-site` redeploy.
   - Treat the Out-of-Band Repair Agent (`#5`) as an on-demand utility invoked only when a real `selector_anomaly` occurs, without adding extra automated retry infrastructure.
-- **Completed in Post-MVP Fast-Follow (Wave 6 — `gridlock` repo)**:
-  - **Done (`#39` & `#40` / `#10`)**: Shipped `FrameTimelineScrubber`, `ConnectorHealthCard`, `WorkspaceCardErrorBoundary`, `WorkspaceLayoutRenderer`, `submitInvestigationPlan`, `<GridlockConsoleWidget />` (idle zero-token load, 3 starter queries, live `/api/investigate/plan` refinement), TDLR filing-date labels (`filedOn` / `filingDateRange`), and plain-English visitor copy in `@samasastudio/gridlock-widgets@0.3.0`.
-  - **Done (`samasastudio/profile-site#7` closed)**: Mounted `<GridlockConsoleWidget />` in a dedicated **Investigate** tab on `/work/gridlock` alongside **Display** and **Under the Hood** (`profile-site` PR `#9`, no secondary Field Notes multi-essay embeds).
+- **Historical — Decommissioned per [`ADR-0005`](./docs/adr/0005-decommission-investigate-and-read-only-api.md) (Wave 6 — `gridlock` repo)**:
+  - **Done (`#39` & `#40` / `#10`), later decommissioned (`0.4.0`)**: Originally shipped `FrameTimelineScrubber`, `ConnectorHealthCard`, `WorkspaceCardErrorBoundary`, `WorkspaceLayoutRenderer`, `submitInvestigationPlan`, `<GridlockConsoleWidget />` (idle zero-token load, 3 starter queries, live `/api/investigate/plan` refinement), TDLR filing-date labels (`filedOn` / `filingDateRange`), and plain-English visitor copy in `@samasastudio/gridlock-widgets@0.3.0`. Filing-date labels and plain-English copy remain; Seam 4 and public branch writes are retired (`POST /api/investigate/plan` and `POST /api/illustrations/branch` return `404`).
+  - **Done (`samasastudio/profile-site#7` closed), pending removal in `profile-site` Package C**: Mounted `<GridlockConsoleWidget />` in a dedicated **Investigate** tab on `/work/gridlock` alongside **Display** and **Under the Hood** (`profile-site` PR `#9`; no secondary Field Notes multi-essay embeds).
 
 ---
 
@@ -279,9 +279,9 @@ flowchart TD
 
 ---
 
-### Wave 6 — Post-MVP Fast-Follow: Generative UI Console *(Completed)*
+### Wave 6 — Post-MVP Fast-Follow: Generative UI Console *(Completed, Later Decommissioned per [`ADR-0005`](./docs/adr/0005-decommission-investigate-and-read-only-api.md))*
 
-*(Completed — reuses `DossierPrimitives`, the compact nested-card scale, and `TimelineFrameStage` directly with minimal scope.)*
+*(Historical audit trail — Seam 4 and public Scenario Branch writes were retired in `@samasastudio/gridlock-widgets@0.4.0` and read-only `gridlock-api`; plain-English copy and TDLR filing-date labels remain active.)*
 
 - [x] **[`gridlock#39`](https://github.com/samasastudio/gridlock/issues/39) — Visual & Health `Workspace Layout` Cards, Renderer & Card Error Boundary (Seam 4 UI Part 2)**
   - **Blocked by**: [`#34`](https://github.com/samasastudio/gridlock/issues/34), [`#38`](https://github.com/samasastudio/gridlock/issues/38), [`#136`](https://github.com/samasastudio/gridlock/issues/136)

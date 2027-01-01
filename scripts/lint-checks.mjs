@@ -9,7 +9,6 @@ export const NON_LINTABLE_GLOSSARY_WORDS = new Set([
   "site",
   "record",
   "item",
-  "canonical frame",
 ]);
 
 function escapeRegExp(text) {
