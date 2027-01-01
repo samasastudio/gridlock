@@ -68,8 +68,6 @@ export {
 } from "./repair-models.ts";
 
 export {
-  BranchIllustrationRequestSchema,
-  BranchIllustrationResponseSchema,
   EpistemicIllustrationLabelSchema,
   FilingDateRangeSchema,
   FrameTimelineEdgeSchema,
@@ -77,8 +75,6 @@ export {
   FrameTimelineResponseSchema,
   GeneratedIllustrationSchema,
   TimelineSourceCitationSchema,
-  type BranchIllustrationRequest,
-  type BranchIllustrationResponse,
   type EpistemicIllustrationLabel,
   type FilingDateRange,
   type FrameTimelineEdge,

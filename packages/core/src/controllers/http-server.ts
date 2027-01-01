@@ -17,7 +17,6 @@ import { CORS_HEADERS, sendJson, sendMethodNotAllowed } from "./http-utils.ts";
 import {
   handleGetFrameTimeline,
   handleGetIllustrationAsset,
-  handlePostIllustrationBranch,
   matchIllustrationAssetId,
 } from "./illustrations-controller.ts";
 import { handleGetRepairChangelog } from "./repairs-controller.ts";
@@ -110,11 +109,6 @@ export async function handleGridlockHttpRequest(
 
   if (pathname === "/api/illustrations/timeline") {
     await handleGetFrameTimeline(req, res, parsedUrl, resolvedDeps);
-    return;
-  }
-
-  if (pathname === "/api/illustrations/branch") {
-    await handlePostIllustrationBranch(req, res, parsedUrl, resolvedDeps);
     return;
   }
 
