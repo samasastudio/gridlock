@@ -1,14 +1,12 @@
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { request as httpRequest } from "node:http";
-import type { AddressInfo } from "node:net";
 import {
   ARTIFACT_BUCKET_URI,
   bootstrapCanvas,
   branchTimeline,
   CANONICAL_MILESTONE_LABEL,
   CandidateSelectorPatchSchema,
-  createGridlockHttpServer,
   createInMemoryGridlockRepository,
   DEFAULT_TIMELINE_ID,
   GeneratedIllustrationSchema,
@@ -21,7 +19,6 @@ import {
   type GeminiInteractionResponse,
   type GeminiInteractionsClient,
   type GeneratedIllustration,
-  type GridlockHttpDeps,
   type GridlockRepository,
   type Observation,
   type OrchestrationLayoutSpec,
@@ -431,23 +428,7 @@ export function createFiveCardLayoutSpec(
   };
 }
 
-export async function withGridlockTestServer(
-  deps: GridlockHttpDeps,
-  run: (baseUrl: string) => Promise<void>
-): Promise<void> {
-  const server = createGridlockHttpServer(deps);
-  await new Promise<void>((resolve) => {
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  try {
-    const address = server.address() as AddressInfo;
-    await run(`http://127.0.0.1:${address.port}`);
-  } finally {
-    await new Promise<void>((resolve, reject) => {
-      server.close((err) => (err ? reject(err) : resolve()));
-    });
-  }
-}
+export { withGridlockTestServer } from "./http-test-helpers.ts";
 
 export function postInvestigatePlan(
   url: string,

@@ -280,6 +280,248 @@ describe("Repository Guardrails: RunStageSchema & Unused Slice Exports (Issue #2
     }
   });
 
+  test("checkPullRequestDiffSize excludes pure whole-file deletions (>800 lines) in committed and --working-tree diffs while reporting deleted counts", () => {
+    const tempRepo = mkdtempSync(join(tmpdir(), "gridlock-pr-size-delete-"));
+    try {
+      const runGit = (args: string[]) =>
+        execFileSync("git", args, { cwd: tempRepo, encoding: "utf-8" });
+      runGit(["init", "-b", "main"]);
+      runGit(["config", "user.email", "test@gridlock.local"]);
+      runGit(["config", "user.name", "Gridlock Test"]);
+
+      const deadFileLines = Array.from(
+        { length: 900 },
+        (_, i) => `export const dead_${i} = ${i};`
+      );
+      writeFileSync(
+        join(tempRepo, "dead-module.ts"),
+        `${deadFileLines.join("\n")}\n`,
+        "utf-8"
+      );
+      runGit(["add", "dead-module.ts"]);
+      runGit(["commit", "-q", "-m", "base"]);
+      runGit(["checkout", "-q", "-b", "chore/delete-dead"]);
+
+      runGit(["rm", "-q", "dead-module.ts"]);
+      const worktreeResult = checkPullRequestDiffSize(tempRepo, {
+        baseRef: "main",
+        workingTree: true,
+      });
+      assert.deepEqual(worktreeResult.violations, []);
+      assert.equal(worktreeResult.insertions, 0);
+      assert.equal(worktreeResult.deletions, 0);
+      assert.equal(worktreeResult.deletedFilesCount, 1);
+      assert.equal(worktreeResult.deletedFileLines, 900);
+
+      runGit(["commit", "-q", "-m", "remove dead module"]);
+      const committedResult = checkPullRequestDiffSize(tempRepo, {
+        baseRef: "main",
+        headRef: "HEAD",
+      });
+      assert.deepEqual(committedResult.violations, []);
+      assert.equal(committedResult.insertions, 0);
+      assert.equal(committedResult.deletions, 0);
+      assert.equal(committedResult.deletedFilesCount, 1);
+      assert.equal(committedResult.deletedFileLines, 900);
+    } finally {
+      rmSync(tempRepo, { recursive: true, force: true });
+    }
+  });
+
+  test("checkPullRequestDiffSize still rejects >800 partial-file deletions, insertions, untracked files, and renamed edits", () => {
+    const tempRepo = mkdtempSync(join(tmpdir(), "gridlock-pr-size-limits-"));
+    try {
+      const runGit = (args: string[]) =>
+        execFileSync("git", args, { cwd: tempRepo, encoding: "utf-8" });
+      runGit(["init", "-b", "main"]);
+      runGit(["config", "user.email", "test@gridlock.local"]);
+      runGit(["config", "user.name", "Gridlock Test"]);
+
+      const baseLines = Array.from(
+        { length: 900 },
+        (_, i) => `export const row_${i} = ${i};`
+      );
+      writeFileSync(
+        join(tempRepo, "shared.ts"),
+        `${baseLines.join("\n")}\n`,
+        "utf-8"
+      );
+      runGit(["add", "shared.ts"]);
+      runGit(["commit", "-q", "-m", "base"]);
+
+      // 1. >800 partial-file deletions in a modified file still fail.
+      runGit(["checkout", "-q", "-b", "chore/partial-delete", "main"]);
+      writeFileSync(
+        join(tempRepo, "shared.ts"),
+        `${baseLines.slice(0, 50).join("\n")}\n`,
+        "utf-8"
+      );
+      runGit(["add", "shared.ts"]);
+      runGit(["commit", "-q", "-m", "partial delete"]);
+      const partialRes = checkPullRequestDiffSize(tempRepo, {
+        baseRef: "main",
+        headRef: "HEAD",
+      });
+      assert.equal(partialRes.insertions, 0);
+      assert.equal(partialRes.deletions, 850);
+      assert.equal(partialRes.deletedFilesCount, 0);
+      assert.equal(partialRes.deletedFileLines, 0);
+      assert.equal(partialRes.violations.length, 1);
+
+      // 2. >800 insertions (committed and untracked --working-tree) still fail.
+      runGit(["checkout", "-q", "-b", "chore/large-insert", "main"]);
+      const addedLines = Array.from(
+        { length: 801 },
+        (_, i) => `export const added_${i} = ${i};`
+      );
+      writeFileSync(
+        join(tempRepo, "untracked.ts"),
+        `${addedLines.join("\n")}\n`,
+        "utf-8"
+      );
+      const untrackedRes = checkPullRequestDiffSize(tempRepo, {
+        baseRef: "main",
+        workingTree: true,
+      });
+      assert.equal(untrackedRes.insertions, 801);
+      assert.equal(untrackedRes.deletions, 0);
+      assert.equal(untrackedRes.violations.length, 1);
+      runGit(["add", "untracked.ts"]);
+      runGit(["commit", "-q", "-m", "large insert"]);
+      const insertRes = checkPullRequestDiffSize(tempRepo, {
+        baseRef: "main",
+        headRef: "HEAD",
+      });
+      assert.equal(insertRes.insertions, 801);
+      assert.equal(insertRes.violations.length, 1);
+
+      // 3. >800 changed lines in a rename (-M20%) still fail.
+      runGit(["checkout", "-q", "-b", "chore/large-rename", "main"]);
+      const renamedLines = baseLines.map((line, i) =>
+        i < 450 ? line.replace("row_", "renamed_row_") : line
+      );
+      runGit(["mv", "shared.ts", "shared-renamed.ts"]);
+      writeFileSync(
+        join(tempRepo, "shared-renamed.ts"),
+        `${renamedLines.join("\n")}\n`,
+        "utf-8"
+      );
+      runGit(["add", "shared-renamed.ts"]);
+      runGit(["commit", "-q", "-m", "large rename"]);
+      const renameRes = checkPullRequestDiffSize(tempRepo, {
+        baseRef: "main",
+        headRef: "HEAD",
+      });
+      assert.equal(renameRes.insertions, 450);
+      assert.equal(renameRes.deletions, 450);
+      assert.equal(renameRes.deletedFilesCount, 0);
+      assert.equal(renameRes.deletedFileLines, 0);
+      assert.equal(renameRes.violations.length, 1);
+    } finally {
+      rmSync(tempRepo, { recursive: true, force: true });
+    }
+  });
+
+  test("checkPullRequestDiffSize handles binary whole-file deletions, preserves >700 warning headroom, and logs deleted totals via CLI", () => {
+    const tempRepo = mkdtempSync(join(tmpdir(), "gridlock-pr-size-cli-"));
+    const lintCliPath = join(process.cwd(), "scripts/lint-checks.mjs");
+    try {
+      const runGit = (args: string[]) =>
+        execFileSync("git", args, { cwd: tempRepo, encoding: "utf-8" });
+      runGit(["init", "-b", "main"]);
+      runGit(["config", "user.email", "test@gridlock.local"]);
+      runGit(["config", "user.name", "Gridlock Test"]);
+
+      const deadLines = Array.from(
+        { length: 900 },
+        (_, i) => `export const obsolete_${i} = ${i};`
+      );
+      writeFileSync(
+        join(tempRepo, "obsolete.ts"),
+        `${deadLines.join("\n")}\n`,
+        "utf-8"
+      );
+      writeFileSync(
+        join(tempRepo, "obsolete.bin"),
+        new Uint8Array([0, 1, 2, 3, 255, 0, 42])
+      );
+      runGit(["add", "obsolete.ts", "obsolete.bin"]);
+      runGit(["commit", "-q", "-m", "base"]);
+      runGit(["checkout", "-q", "-b", "chore/delete-and-warn"]);
+
+      runGit(["rm", "-q", "obsolete.ts", "obsolete.bin"]);
+      const warnLines = Array.from(
+        { length: 710 },
+        (_, i) => `export const kept_${i} = ${i};`
+      );
+      writeFileSync(
+        join(tempRepo, "kept.ts"),
+        `${warnLines.join("\n")}\n`,
+        "utf-8"
+      );
+      runGit(["add", "kept.ts"]);
+      runGit(["commit", "-q", "-m", "delete files with 710 authored lines"]);
+
+      const okRes = checkPullRequestDiffSize(tempRepo, {
+        baseRef: "main",
+        headRef: "HEAD",
+      });
+      assert.deepEqual(okRes.violations, []);
+      assert.equal(okRes.insertions, 710);
+      assert.equal(okRes.deletions, 0);
+      assert.equal(okRes.deletedFilesCount, 2);
+      assert.equal(okRes.deletedFileLines, 900);
+      const warning = evaluatePullRequestLineBudgetWarning(okRes);
+      assert.ok(warning);
+      assert.match(warning, /710\/800/);
+
+      const okCli = execFileSync(
+        process.execPath,
+        [lintCliPath, "--check-pr-size"],
+        {
+          cwd: tempRepo,
+          env: { ...process.env, PR_BASE_REF: "main", PR_HEAD_REF: "HEAD" },
+          encoding: "utf-8",
+        }
+      );
+      assert.match(okCli, /710\/800 changed lines/);
+      assert.match(okCli, /excluded 2 deleted whole files \(-900 lines\)/);
+
+      const extraLines = Array.from(
+        { length: 100 },
+        (_, i) => `export const extra_${i} = ${i};`
+      );
+      writeFileSync(
+        join(tempRepo, "extra.ts"),
+        `${extraLines.join("\n")}\n`,
+        "utf-8"
+      );
+      runGit(["add", "extra.ts"]);
+      runGit(["commit", "-q", "-m", "push authored lines over 800"]);
+
+      assert.throws(
+        () =>
+          execFileSync(process.execPath, [lintCliPath, "--check-pr-size"], {
+            cwd: tempRepo,
+            env: { ...process.env, PR_BASE_REF: "main", PR_HEAD_REF: "HEAD" },
+            encoding: "utf-8",
+            stdio: ["ignore", "pipe", "pipe"],
+          }),
+        (err: unknown) => {
+          const stderr =
+            typeof err === "object" && err !== null && "stderr" in err
+              ? String(err.stderr)
+              : "";
+          assert.match(stderr, /810 changed lines/);
+          assert.match(stderr, /excluded 2 deleted whole files \(-900 lines\)/);
+          return true;
+        }
+      );
+    } finally {
+      rmSync(tempRepo, { recursive: true, force: true });
+    }
+  });
+
   test("evaluateSourceFileLintRules enforces 400-line core and 280-line widget component budgets while keeping inward layer checks", () => {
     assert.equal(MAX_CORE_TS_LINES, 400);
     assert.equal(MAX_TSX_LINES, 280);
