@@ -619,8 +619,6 @@ describe("Repository Guardrails: RunStageSchema & Unused Slice Exports (Issue #2
     const retiredSamples = [
       ["Source", "Artifact"].join(" "),
       ["Efficiency", "Ledger"].join(" "),
-      ["UI", "AST"].join(" "),
-      ["Investigation", "Planner"].join(" "),
       ["tele", "metry"].join(""),
       ["Visual", "Plate"].join(" "),
       ["lin", "eage"].join(""),

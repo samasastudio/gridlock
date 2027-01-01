@@ -45,22 +45,8 @@ An archival illustration representing the state of Texas compute infrastructure 
 _Avoid_: Visual Plate, slippy map tile, raw render
 
 **Frame Timeline**:
-An ordered timeline of Generated Illustrations showing how Texas compute infrastructure filings change over time, plus optional what-if previews based on any prior update.
+An ordered timeline of Generated Illustrations showing how Texas compute infrastructure filings change over time.
 _Avoid_: Lineage, image gallery, chat history
-
-**Scenario Branch**:
-A speculative, watermarked Generated Illustration based on an existing update in a Frame Timeline to preview a reader's what-if prompt, clearly labeled as unverified and kept separate from verified filing updates.
-_Avoid_: Canonical frame, verified projection
-
-### Investigation Workspace
-
-**UI Orchestration Agent**:
-An agent that turns a reader's natural-language question into a validated Workspace Layout grounded strictly in verified records.
-_Avoid_: Investigation Planner, chatbot, freeform LLM writer
-
-**Workspace Layout**:
-A structured specification emitted by the UI Orchestration Agent that defines which curated dossier cards to display for an investigation and which verified records populate them.
-_Avoid_: UI AST, generated JSX, raw HTML response, chat transcript
 
 ### Run History & Savings
 
@@ -76,6 +62,6 @@ _Avoid_: Efficiency Ledger, telemetry summary, raw log dump, vanity metrics
 
 Keep `GLOSSARY.md` terms for code symbols, schemas, ADRs, and architecture docs, not as blanket labels in user-facing UI. In headings, buttons, form labels, starter chips, and empty states:
 
-- Write plain English a visitor understands immediately (`Filing Timeline`, `Filing Explorer`, `Filing History`, `Project Comparison`, `Scraper Health & Cost Savings`, `What-If Preview`, `Compare with Actual`).
+- Write plain English a visitor understands immediately (`Filing Timeline`, `Filing History`, `Project Comparison`, `Scraper Health & Cost Savings`, `Compare with Actual`).
 - Avoid repeating `"corridor"` as a generic noun for filings, queries, or consoles; reserve it only for actual geographic or illustration prompt context.
-- Avoid multiverse or internal pipeline jargon (`Forking Turn`, `Canonical`, `Scenario Branch`, `Hydrated workspace cards`, `Autonomous repair amortization`) in visible copy; show actual TDLR filing dates on timeline updates instead of bare turn numbers.
+- Avoid multiverse or internal pipeline jargon (`Forking Turn`, `Canonical`, `Hydrated workspace cards`, `Autonomous repair amortization`) in visible copy; show actual TDLR filing dates on timeline updates instead of bare turn numbers.
