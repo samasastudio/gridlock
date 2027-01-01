@@ -39,6 +39,8 @@ export function checkPullRequestDiffSize(
 ): {
   insertions: number;
   deletions: number;
+  deletedFilesCount: number;
+  deletedFileLines: number;
   baseRef: string;
   headRef: string;
   violations: string[];

@@ -748,6 +748,77 @@ function countUntrackedWorkingTreeLines(repoRoot) {
     }, 0);
 }
 
+function parseNumstatValue(raw) {
+  if (!raw || raw === "-") {
+    return 0;
+  }
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function parseDeletedWholeFilePaths(nameStatusOutput) {
+  const deletedWholeFiles = new Set();
+  const tokens = nameStatusOutput.split("\0");
+  let index = 0;
+  while (index < tokens.length) {
+    const status = tokens[index];
+    if (!status) {
+      index += 1;
+      continue;
+    }
+    if (status.startsWith("R") || status.startsWith("C")) {
+      index += 3;
+      continue;
+    }
+    const filePath = tokens[index + 1];
+    if (status === "D" && filePath) {
+      deletedWholeFiles.add(filePath);
+    }
+    index += 2;
+  }
+  return deletedWholeFiles;
+}
+
+function parseNumstatCounts(numstatOutput, deletedWholeFiles) {
+  const tokens = numstatOutput.split("\0");
+  let insertions = 0;
+  let deletions = 0;
+  let deletedFilesCount = 0;
+  let deletedFileLines = 0;
+  let index = 0;
+  while (index < tokens.length) {
+    const token = tokens[index];
+    if (!token) {
+      index += 1;
+      continue;
+    }
+    const firstTab = token.indexOf("\t");
+    const secondTab = firstTab === -1 ? -1 : token.indexOf("\t", firstTab + 1);
+    if (firstTab === -1 || secondTab === -1) {
+      index += 1;
+      continue;
+    }
+    const added = parseNumstatValue(token.slice(0, firstTab));
+    const deleted = parseNumstatValue(token.slice(firstTab + 1, secondTab));
+    const rawPath = token.slice(secondTab + 1);
+    if (rawPath === "") {
+      insertions += added;
+      deletions += deleted;
+      index += 3;
+      continue;
+    }
+    if (deletedWholeFiles.has(rawPath) && added === 0) {
+      deletedFilesCount += 1;
+      deletedFileLines += deleted;
+    } else {
+      insertions += added;
+      deletions += deleted;
+    }
+    index += 1;
+  }
+  return { insertions, deletions, deletedFilesCount, deletedFileLines };
+}
+
 export function checkPullRequestDiffSize(repoRoot, options = {}) {
   const baseRef =
     options.baseRef ||
@@ -760,15 +831,35 @@ export function checkPullRequestDiffSize(repoRoot, options = {}) {
     ? "WORKTREE"
     : options.headRef || process.env.PR_HEAD_REF || "HEAD";
   const diffRange = workingTree ? baseRef : `${baseRef}...${headRef}`;
+  const nameStatusResult = spawnSync(
+    "git",
+    ["diff", "-M20%", "--name-status", "-z", diffRange],
+    { cwd: repoRoot, encoding: "utf-8" }
+  );
+  if (nameStatusResult.status !== 0) {
+    return {
+      insertions: 0,
+      deletions: 0,
+      deletedFilesCount: 0,
+      deletedFileLines: 0,
+      baseRef,
+      headRef,
+      violations: [
+        `Failed to compute git diff against "${diffRange}": ${(nameStatusResult.stderr || "").trim()}`,
+      ],
+    };
+  }
   const diffResult = spawnSync(
     "git",
-    ["diff", "-M20%", "--numstat", diffRange],
+    ["diff", "-M20%", "--numstat", "-z", diffRange],
     { cwd: repoRoot, encoding: "utf-8" }
   );
   if (diffResult.status !== 0) {
     return {
       insertions: 0,
       deletions: 0,
+      deletedFilesCount: 0,
+      deletedFileLines: 0,
       baseRef,
       headRef,
       violations: [
@@ -776,22 +867,8 @@ export function checkPullRequestDiffSize(repoRoot, options = {}) {
       ],
     };
   }
-  const trackedCounts = diffResult.stdout
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .reduce(
-      (acc, line) => {
-        const [addedRaw, deletedRaw] = line.split(/\s+/);
-        const added = Number.parseInt(addedRaw ?? "0", 10);
-        const deleted = Number.parseInt(deletedRaw ?? "0", 10);
-        return {
-          insertions: acc.insertions + (Number.isNaN(added) ? 0 : added),
-          deletions: acc.deletions + (Number.isNaN(deleted) ? 0 : deleted),
-        };
-      },
-      { insertions: 0, deletions: 0 }
-    );
+  const deletedWholeFiles = parseDeletedWholeFilePaths(nameStatusResult.stdout);
+  const trackedCounts = parseNumstatCounts(diffResult.stdout, deletedWholeFiles);
   const untrackedInsertions = workingTree
     ? countUntrackedWorkingTreeLines(repoRoot)
     : 0;
@@ -800,6 +877,8 @@ export function checkPullRequestDiffSize(repoRoot, options = {}) {
   return {
     insertions,
     deletions,
+    deletedFilesCount: trackedCounts.deletedFilesCount,
+    deletedFileLines: trackedCounts.deletedFileLines,
     baseRef,
     headRef,
     violations: evaluatePullRequestLineBudget({
@@ -1004,16 +1083,25 @@ if (
   if (process.argv.includes("--check-pr-size")) {
     const workingTree = process.argv.includes("--working-tree");
     const prCheck = checkPullRequestDiffSize(repoRoot, { workingTree });
+    const fileLabel = prCheck.deletedFilesCount === 1 ? "file" : "files";
+    const deletedSummary =
+      prCheck.deletedFilesCount > 0
+        ? `excluded ${prCheck.deletedFilesCount} deleted whole ${fileLabel} (-${prCheck.deletedFileLines} lines)`
+        : "";
     if (prCheck.violations.length > 0) {
       console.error("Pull Request size check failed:");
       for (const v of prCheck.violations) {
         console.error(`  - ${v}`);
       }
+      if (deletedSummary) {
+        console.error(`  (${deletedSummary})`);
+      }
       process.exit(1);
     }
     const total = prCheck.insertions + prCheck.deletions;
+    const deletedSuffix = deletedSummary ? `; ${deletedSummary}` : "";
     console.log(
-      `PR diff size OK: ${total}/${MAX_PR_CHANGED_LINES} changed lines (+${prCheck.insertions} / -${prCheck.deletions} for ${prCheck.baseRef}...${prCheck.headRef})`
+      `PR diff size OK: ${total}/${MAX_PR_CHANGED_LINES} changed lines (+${prCheck.insertions} / -${prCheck.deletions} for ${prCheck.baseRef}...${prCheck.headRef}${deletedSuffix})`
     );
     const warning = evaluatePullRequestLineBudgetWarning(prCheck);
     if (warning) {
