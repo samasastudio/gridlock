@@ -167,7 +167,7 @@ describe("Sharp WebP Image Encoder Adapter & Smoke Step 2 (Ticket #11 Slice 1b)"
     await repository.saveGeneratedIllustration(legacyPlate, encodedBranch.webpBuffer);
 
     await withGridlockTestServer(
-      { repository, imageEncoder: sharpImageEncoder, now: () => legacyNow },
+      { repository, now: () => legacyNow },
       async (baseUrl) => {
         const assetRes = await fetch(
           `${baseUrl}/api/illustrations/assets/${encodeURIComponent(legacyPlate.illustrationId)}.webp`

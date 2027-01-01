@@ -7,12 +7,8 @@ import {
 import {
   ArtifactBucketUriSchema,
   HealthzResponseSchema,
-  type GeminiInteractionsClient,
   type GridlockRepository,
-  type PainterImageEncoder,
-  type RunSpanSink,
 } from "../interfaces/index.ts";
-import type { TimelineBranchSlotTracker } from "../use-cases/timeline-branch-slots.ts";
 import { CORS_HEADERS, sendJson, sendMethodNotAllowed } from "./http-utils.ts";
 import {
   handleGetFrameTimeline,
@@ -24,11 +20,6 @@ import { handleGetEfficiencyScorecard } from "./efficiency-controller.ts";
 
 export type GridlockHttpDeps = {
   repository: GridlockRepository;
-  geminiClient?: GeminiInteractionsClient;
-  imageEncoder: PainterImageEncoder;
-  spanSink?: RunSpanSink;
-  branchSlotTracker?: TimelineBranchSlotTracker;
-  maxBranchesPerTimeline?: number;
   artifactBucketUri?: string;
   now?: () => Date;
 };

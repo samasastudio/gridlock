@@ -62,12 +62,21 @@ jobs:
               echo "::error::${label} expected exit 1 on missing env, got ${status}: ${output}"
               exit 1
             fi
-            for key in GCP_PROJECT_ID GRIDLOCK_ARTIFACT_BUCKET_URI GEMINI_API_KEY; do
+            for key in GCP_PROJECT_ID GRIDLOCK_ARTIFACT_BUCKET_URI; do
               if ! printf '%s' "$output" | grep -q "$key"; then
                 echo "::error::${label} stderr missing ${key}: ${output}"
                 exit 1
               fi
             done
+            if [ "$label" = "job" ]; then
+              if ! printf '%s' "$output" | grep -q "GEMINI_API_KEY"; then
+                echo "::error::${label} stderr missing GEMINI_API_KEY: ${output}"
+                exit 1
+              fi
+            elif printf '%s' "$output" | grep -q "GEMINI_API_KEY"; then
+              echo "::error::${label} stderr must not require GEMINI_API_KEY: ${output}"
+              exit 1
+            fi
           }
           check_fail_fast "service" docker run --rm gridlock-core:ci
           check_fail_fast "job" docker run --rm --entrypoint node gridlock-core:ci scripts/run-cloud-run-job.mjs

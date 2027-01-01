@@ -68,10 +68,7 @@ const PUBLIC_PACKAGE_ENTRYPOINTS = new Set([
   "packages/widgets/src/index.ts",
 ]);
 
-const LEGACY_CAMELCASE_GLOSSARY_FILES = new Set([
-  "packages/core/src/use-cases/branch-illustration.ts",
-  "packages/core/src/use-cases/timeline-branch-slots.ts",
-]);
+const LEGACY_CAMELCASE_GLOSSARY_FILES = new Set([]);
 
 const LEGACY_UNSCOPED_WIDGET_STYLE_FILES = new Set([
   "packages/widgets/src/dossier-styles.ts",
@@ -95,7 +92,6 @@ const LEGACY_MERGED_ASSERTION_FILES = new Set([
 ]);
 
 const LEGACY_USE_CASE_HTTP_STATUS_FILES = new Set([
-  "packages/core/src/use-cases/branch-illustration.ts",
   "packages/core/src/use-cases/preflight-site-access.ts",
 ]);
 

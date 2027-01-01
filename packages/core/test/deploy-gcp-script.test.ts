@@ -58,6 +58,24 @@ describe("Cloud Run Job Entrypoint & Idempotent GCP Deploy Script (Issue #11 Sli
     assert.match(out, /Etc\/UTC/);
     assert.match(out, /--backfill/);
 
+    const lines = out.split("\n");
+    const serviceDeployLine = lines.find((line) =>
+      line.includes("gcloud run deploy gridlock-api")
+    );
+    assert.ok(serviceDeployLine, "Expected gcloud run deploy gridlock-api line");
+    assert.match(serviceDeployLine, /--clear-secrets/);
+    assert.equal(serviceDeployLine.includes("--set-secrets"), false);
+    assert.equal(serviceDeployLine.includes("GEMINI_API_KEY"), false);
+
+    const jobDeployLine = lines.find((line) =>
+      line.includes("gcloud run jobs deploy gridlock-tdlr-sweep")
+    );
+    assert.ok(jobDeployLine, "Expected gcloud run jobs deploy gridlock-tdlr-sweep line");
+    assert.match(
+      jobDeployLine,
+      /--set-secrets=GEMINI_API_KEY=GEMINI_API_KEY:latest/
+    );
+
     const skippedFirestore = spawnSync(
       "bash",
       [scriptPath, "--dry-run", "--skip-firestore-deploy"],

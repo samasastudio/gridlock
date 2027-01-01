@@ -27,10 +27,14 @@ export function bootstrapCloudRunRuntime(mode) {
       ? { databaseId: config.firestoreDatabaseId }
       : {}),
   });
-  const geminiClient = createGeminiInteractionsClient({
-    apiKey: config.geminiApiKey,
-  });
   const spanSink = createCloudLoggingSpanSink(undefined, config.gcpProjectId);
 
-  return { config, repository, geminiClient, spanSink };
+  if (mode === "job") {
+    const geminiClient = createGeminiInteractionsClient({
+      apiKey: config.geminiApiKey,
+    });
+    return { config, repository, geminiClient, spanSink };
+  }
+
+  return { config, repository, spanSink };
 }

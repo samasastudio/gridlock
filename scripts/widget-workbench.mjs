@@ -231,11 +231,9 @@ async function seedWorkbenchFrameTimeline(repo) {
     expiresAt: new Date(Date.parse(b1CreatedAt) + NINETY_DAYS_MS).toISOString(),
   });
   await repo.saveGeneratedIllustration(b1Plate, b1Webp);
-
-  return geminiClient;
 }
 
-const geminiClient = await seedWorkbenchFrameTimeline(baseRepo);
+await seedWorkbenchFrameTimeline(baseRepo);
 
 let force500 = false;
 const repository = {
@@ -456,7 +454,7 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (url.pathname.startsWith("/api/")) {
-      await handleGridlockHttpRequest(req, res, { repository, geminiClient });
+      await handleGridlockHttpRequest(req, res, { repository });
       return;
     }
     if (url.pathname === "/" || url.pathname === "/index.html") {
