@@ -1,14 +1,55 @@
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
+import { createHash } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import {
-  ARTIFACT_BUCKET_URI, bootstrapCanvas, branchTimeline, CANONICAL_MILESTONE_LABEL, createCorridorBaseCanvasWebp, createGridlockHttpServer,
-  createInMemoryGridlockRepository, FrameTimelineResponseSchema, getFrameTimeline, ObservationSchema,
-  PAINTER_AGENT_MODEL, paintMilestoneDelta, RawCaptureSchema,
-  type FrameTimelineResponse, type GeminiInteractionsClient, type GridlockHttpDeps,
+  ARTIFACT_BUCKET_URI, bootstrapCanvas, CANONICAL_MILESTONE_LABEL, createCorridorBaseCanvasWebp, createGridlockHttpServer,
+  createInMemoryGridlockRepository, FrameTimelineResponseSchema, GeneratedIllustrationSchema, getFrameTimeline, NINETY_DAYS_MS, ObservationSchema,
+  PAINTER_AGENT_MODEL, paintMilestoneDelta, RawCaptureSchema, SCENARIO_BRANCH_WATERMARK,
+  type FrameTimelineResponse, type GeminiInteractionsClient, type GeneratedIllustration, type GridlockHttpDeps, type GridlockRepository,
 } from "@samasastudio/gridlock-core";
 
 const TIMELINE_FIXTURE_NOW = new Date("2026-11-15T12:00:00.000Z");
+
+async function saveLegacyBranchFixture(
+  repository: GridlockRepository,
+  params: {
+    parent: GeneratedIllustration;
+    illustrationId: string;
+    interactionId: string;
+    scenarioPrompt: string;
+    createdAt: string;
+    rebootstrappedFromParentWebp?: boolean;
+  }
+): Promise<GeneratedIllustration> {
+  const webp = createCorridorBaseCanvasWebp(`legacy-branch-${params.interactionId}`);
+  const plate = GeneratedIllustrationSchema.parse({
+    illustrationId: params.illustrationId,
+    timelineId: params.parent.timelineId,
+    turnNumber: params.parent.turnNumber + 1,
+    model: PAINTER_AGENT_MODEL,
+    interactionId: params.interactionId,
+    parentInteractionId: params.parent.interactionId,
+    parentIllustrationId: params.parent.illustrationId,
+    rebootstrappedFromParentWebp: params.rebootstrappedFromParentWebp ?? false,
+    projectNumbers: params.parent.projectNumbers,
+    triggeringObservationIds: params.parent.triggeringObservationIds,
+    rawCaptureHashes: params.parent.rawCaptureHashes,
+    prompt: `Legacy scenario branch fixture: ${params.scenarioPrompt}`,
+    storageUri: `${ARTIFACT_BUCKET_URI}/branches/ephemeral/${params.parent.timelineId}/${params.illustrationId}.webp`,
+    mimeType: "image/webp",
+    byteLength: webp.byteLength,
+    sha256: createHash("sha256").update(webp).digest("hex"),
+    isBranch: true,
+    scenarioPrompt: params.scenarioPrompt,
+    epistemicLabel: SCENARIO_BRANCH_WATERMARK,
+    watermarkText: SCENARIO_BRANCH_WATERMARK,
+    createdAt: params.createdAt,
+    expiresAt: new Date(Date.parse(params.createdAt) + NINETY_DAYS_MS).toISOString(),
+  });
+  await repository.saveGeneratedIllustration(plate, webp);
+  return plate;
+}
 
 export async function withTestTimelineServer(
   deps: GridlockHttpDeps,
@@ -61,15 +102,9 @@ export async function seedTestFrameTimeline() {
   for (const obs of [obs1, obs2, obsAged]) await repository.appendObservation(obs);
 
   let seq = 0;
-  let b1InteractionId = "";
-  let rejectedExpiredOnce = false;
   const geminiClient: GeminiInteractionsClient = {
     interactions: {
-      create: async (request) => {
-        if (b1InteractionId.length > 0 && request.previous_interaction_id === b1InteractionId && !rejectedExpiredOnce) {
-          rejectedExpiredOnce = true;
-          throw new Error("previous_interaction_id expired past TTL");
-        }
+      create: async () => {
         seq += 1;
         return {
           id: `inter_timeline_seed_${seq}`,
@@ -87,24 +122,26 @@ export async function seedTestFrameTimeline() {
   assert.equal(t1.status, "illustration_painted");
   assert.equal(t2.status, "illustration_painted");
 
-  const b1 = await branchTimeline(
-    { parentInteractionId: t2.illustration.interactionId, scenarioPrompt: "Simulate +400MW ERCOT substation interconnection delay", now: new Date("2026-10-29T11:00:00.000Z") },
-    { repository, geminiClient }
-  );
-  assert.equal(b1.status, "illustration_painted");
-  b1InteractionId = b1.illustration.interactionId;
-
-  const b2 = await branchTimeline(
-    { parentInteractionId: b1.illustration.interactionId, scenarioPrompt: "Model dual-feed 345kV transmission reroute around Ellis County", now: new Date("2026-10-30T15:00:00.000Z") },
-    { repository, geminiClient }
-  );
-  assert.equal(b2.status, "illustration_painted");
-  assert.equal(b2.illustration.rebootstrappedFromParentWebp, true);
+  const b1 = await saveLegacyBranchFixture(repository, {
+    parent: t2.illustration,
+    illustrationId: `branch_${t2.illustration.timelineId}_t3_legacyb1`,
+    interactionId: "inter_timeline_seed_legacy_b1",
+    scenarioPrompt: "Simulate +400MW ERCOT substation interconnection delay",
+    createdAt: "2026-10-29T11:00:00.000Z",
+  });
+  const b2 = await saveLegacyBranchFixture(repository, {
+    parent: b1,
+    illustrationId: `branch_${b1.timelineId}_t4_legacyb2`,
+    interactionId: "inter_timeline_seed_legacy_b2",
+    scenarioPrompt: "Model dual-feed 345kV transmission reroute around Ellis County",
+    createdAt: "2026-10-30T15:00:00.000Z",
+    rebootstrappedFromParentWebp: true,
+  });
 
   const hydrated = await getFrameTimeline({ now: TIMELINE_FIXTURE_NOW }, { repository });
   if (!hydrated.ok) throw new Error(hydrated.message);
 
-  return { repository, geminiClient, timeline: hydrated.timeline, t1: t1.illustration, t2: t2.illustration, b1: b1.illustration, b2: b2.illustration, h1, h2, hAged };
+  return { repository, geminiClient, timeline: hydrated.timeline, t1: t1.illustration, t2: t2.illustration, b1, b2, h1, h2, hAged };
 }
 
 export function buildBranchOnlyTimeline(
@@ -128,26 +165,25 @@ export function buildBranchOnlyTimeline(
 export async function seedTurn1ForkTimeline(
   seeded: Awaited<ReturnType<typeof seedTestFrameTimeline>>
 ) {
-  const bFromT1 = await branchTimeline(
-    {
-      parentInteractionId: seeded.t1.interactionId,
-      scenarioPrompt: "Model direct Turn 1 substation fork",
-      now: new Date("2026-10-31T10:00:00.000Z"),
-    },
-    { repository: seeded.repository, geminiClient: seeded.geminiClient }
-  );
+  const bFromT1 = await saveLegacyBranchFixture(seeded.repository, {
+    parent: seeded.t1,
+    illustrationId: `branch_${seeded.t1.timelineId}_t2_legacyt1fork`,
+    interactionId: "inter_timeline_seed_legacy_t1fork",
+    scenarioPrompt: "Model direct Turn 1 substation fork",
+    createdAt: "2026-10-31T10:00:00.000Z",
+  });
   const refreshed = await getFrameTimeline(
     { now: TIMELINE_FIXTURE_NOW },
     { repository: seeded.repository }
   );
 
-  if (bFromT1.status !== "illustration_painted" || !refreshed.ok) {
-    assert.fail("Expected Turn 1 scenario branch and timeline hydration to succeed");
+  if (!refreshed.ok) {
+    assert.fail("Expected Turn 1 legacy scenario branch timeline hydration to succeed");
   }
 
   return {
     timeline: refreshed.timeline,
-    branchIllustration: bFromT1.illustration,
+    branchIllustration: bFromT1,
   };
 }
 

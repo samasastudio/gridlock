@@ -161,31 +161,6 @@ describe("Configurable artifactBucketUri Threading (Ticket #11 Slice 2b)", () =>
     );
     assert.equal(branch.status, "illustration_painted");
     assert.ok(branch.illustration.storageUri.startsWith(`${customBucket}/branches/ephemeral/`));
-
-    const server = createGridlockHttpServer({
-      repository: repo,
-      geminiClient,
-      artifactBucketUri: customBucket,
-    });
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
-    try {
-      const address = server.address() as AddressInfo;
-      const res = await fetch(`http://127.0.0.1:${address.port}/api/illustrations/branch`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          interactionId: delta.illustration.interactionId,
-          scenarioPrompt: "Simulate phase 2 expansion",
-        }),
-      });
-      assert.equal(res.status, 201);
-      const body = (await res.json()) as { plate: { storageUri: string } };
-      assert.ok(body.plate.storageUri.startsWith(`${customBucket}/branches/ephemeral/`));
-    } finally {
-      await new Promise<void>((resolve, reject) =>
-        server.close((err) => (err ? reject(err) : resolve()))
-      );
-    }
   });
 
   test("Sad Path: invalid artifactBucketUri fails fast at 0 network calls, 0 Gemini tokens, and 0 repository writes", async () => {
@@ -261,15 +236,6 @@ describe("Configurable artifactBucketUri Threading (Ticket #11 Slice 2b)", () =>
       assert.equal(getRes.status, 500);
       const getBody = (await getRes.json()) as { error: string };
       assert.equal(getBody.error, "invalid_server_config");
-
-      const postRes = await fetch(`http://127.0.0.1:${address.port}/api/illustrations/branch`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ interactionId: "inter_1", scenarioPrompt: "Test" }),
-      });
-      assert.equal(postRes.status, 500);
-      const postBody = (await postRes.json()) as { error: string };
-      assert.equal(postBody.error, "invalid_server_config");
 
       assert.equal(geminiCalls, 0);
       assert.equal((await repo.listRunRecords()).length, 0);

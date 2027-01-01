@@ -1,4 +1,5 @@
 import { Buffer } from "node:buffer";
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, extname, join, normalize, resolve } from "node:path";
@@ -7,16 +8,19 @@ import * as esbuild from "esbuild";
 import {
   ARTIFACT_BUCKET_URI,
   bootstrapCanvas,
-  branchTimeline,
   createCorridorBaseCanvasWebp,
   createInMemoryGridlockRepository,
   DEFAULT_TDLR_CONNECTOR_CONFIG,
+  GeneratedIllustrationSchema,
   handleGridlockHttpRequest,
   isWebpBuffer,
+  NINETY_DAYS_MS,
   ObservationSchema,
+  PAINTER_AGENT_MODEL,
   paintMilestoneDelta,
   ProjectSchema,
   RawCaptureSchema,
+  SCENARIO_BRANCH_WATERMARK,
 } from "../packages/core/src/index.ts";
 import { HealedWithAmortization } from "../packages/widgets/stories/GridlockRepairChangelogWidget.stories.tsx";
 
@@ -200,17 +204,33 @@ async function seedWorkbenchFrameTimeline(repo) {
     gzBytes
   );
 
-  const b1Result = await branchTimeline(
-    {
-      parentInteractionId: t2Result.illustration.interactionId,
-      scenarioPrompt: "Simulate +400MW ERCOT 345kV substation queue delay across Red Oak campus",
-      now: new Date(anchorMs - DAY_MS),
-    },
-    { repository: repo, geminiClient }
-  );
-  if (b1Result.status !== "illustration_painted") {
-    throw new Error(`Failed to branch workbench Turn 3: ${b1Result.status}`);
-  }
+  const b1Webp = createCorridorBaseCanvasWebp("workbench-legacy-branch-1");
+  const b1CreatedAt = new Date(anchorMs - DAY_MS).toISOString();
+  const b1Plate = GeneratedIllustrationSchema.parse({
+    illustrationId: `branch_${t2Result.illustration.timelineId}_t3_workbenchb1`,
+    timelineId: t2Result.illustration.timelineId,
+    turnNumber: t2Result.illustration.turnNumber + 1,
+    model: PAINTER_AGENT_MODEL,
+    interactionId: "inter_workbench_legacy_b1",
+    parentInteractionId: t2Result.illustration.interactionId,
+    parentIllustrationId: t2Result.illustration.illustrationId,
+    rebootstrappedFromParentWebp: false,
+    projectNumbers: t2Result.illustration.projectNumbers,
+    triggeringObservationIds: t2Result.illustration.triggeringObservationIds,
+    rawCaptureHashes: t2Result.illustration.rawCaptureHashes,
+    prompt: "Legacy speculative scenario branch fixture",
+    storageUri: `${ARTIFACT_BUCKET_URI}/branches/ephemeral/${t2Result.illustration.timelineId}/branch_${t2Result.illustration.timelineId}_t3_workbenchb1.webp`,
+    mimeType: "image/webp",
+    byteLength: b1Webp.byteLength,
+    sha256: createHash("sha256").update(b1Webp).digest("hex"),
+    isBranch: true,
+    scenarioPrompt: "Simulate +400MW ERCOT 345kV substation queue delay across Red Oak campus",
+    epistemicLabel: SCENARIO_BRANCH_WATERMARK,
+    watermarkText: SCENARIO_BRANCH_WATERMARK,
+    createdAt: b1CreatedAt,
+    expiresAt: new Date(Date.parse(b1CreatedAt) + NINETY_DAYS_MS).toISOString(),
+  });
+  await repo.saveGeneratedIllustration(b1Plate, b1Webp);
 
   return geminiClient;
 }
@@ -541,6 +561,12 @@ async function verifyWorkbenchTimelineSeam(baseUrl) {
 
   await verifyWebpAssetRoute(baseUrl, activeNode.assetPath);
 
+  const legacyBranchNode = timeline.nodes.find((node) => node.plate.isBranch === true);
+  if (!legacyBranchNode) {
+    throw new Error("Expected seeded legacy isBranch node in /api/illustrations/timeline");
+  }
+  await verifyWebpAssetRoute(baseUrl, legacyBranchNode.assetPath);
+
   const branchRes = await fetch(`${baseUrl}/api/illustrations/branch`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -549,16 +575,9 @@ async function verifyWorkbenchTimelineSeam(baseUrl) {
       scenarioPrompt: "Smoke check 345kV substation reroute",
     }),
   });
-  if (branchRes.status !== 201) {
-    throw new Error(`/api/illustrations/branch expected HTTP 201, got ${branchRes.status}`);
+  if (branchRes.status !== 404) {
+    throw new Error(`/api/illustrations/branch expected HTTP 404, got ${branchRes.status}`);
   }
-
-  const branched = await branchRes.json();
-  if (branched?.plate?.isBranch !== true || !branched?.node?.assetPath) {
-    throw new Error("Expected branched GeneratedIllustration payload from POST /api/illustrations/branch");
-  }
-
-  await verifyWebpAssetRoute(baseUrl, branched.node.assetPath);
 }
 
 async function verifyWorkbenchInvestigateSeam(baseUrl) {

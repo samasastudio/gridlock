@@ -1,16 +1,22 @@
 import { Buffer } from "node:buffer";
+import { createHash } from "node:crypto";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
 import {
+  ARTIFACT_BUCKET_URI,
   bootstrapCanvas,
   CANDIDATE_SELECTOR_PATCH_JSON_SCHEMA,
   CandidateSelectorPatchSchema,
   createGeminiInteractionsClient,
   createInMemoryGridlockRepository,
   createSharpImageEncoder,
+  DEFAULT_TIMELINE_ID,
+  GeneratedIllustrationSchema,
   isWebpBuffer,
+  NINETY_DAYS_MS,
   ObservationSchema,
+  PAINTER_AGENT_MODEL,
   paintMilestoneDelta,
   REPAIR_AGENT_MODEL,
   SCENARIO_BRANCH_WATERMARK,
@@ -39,7 +45,7 @@ function createSolidRaster(width: number, height: number, channels: 3 | 4 = 3) {
 }
 
 describe("Sharp WebP Image Encoder Adapter & Smoke Step 2 (Ticket #11 Slice 1b)", () => {
-  test("Happy Path: sharpImageEncoder transcodes JPEG/PNG/WebP payloads, clamps non-finite quality, drives bootstrapCanvas and POST /api/illustrations/branch on JPEG outputs, and stamps crimson/ivory banner + XMP rights", async () => {
+  test("Happy Path: sharpImageEncoder transcodes JPEG/PNG/WebP payloads, clamps non-finite quality, drives bootstrapCanvas on JPEG outputs, and stamps crimson/ivory banner + XMP rights served via GET asset route", async () => {
     const [jpegBuf, pngBuf, webpBuf] = await Promise.all([
       createSolidRaster(360, 200, 3).jpeg({ quality: 92 }).toBuffer(),
       createSolidRaster(240, 140, 4).png().toBuffer(),
@@ -116,7 +122,7 @@ describe("Sharp WebP Image Encoder Adapter & Smoke Step 2 (Ticket #11 Slice 1b)"
     });
 
     const boot = await bootstrapCanvas(
-      { timelineId: "texas-corridor-main", observations: [milestoneObs] },
+      { timelineId: DEFAULT_TIMELINE_ID, observations: [milestoneObs] },
       { repository, geminiClient, imageEncoder: sharpImageEncoder }
     );
     assert.equal(boot.status, "illustration_painted");
@@ -124,30 +130,50 @@ describe("Sharp WebP Image Encoder Adapter & Smoke Step 2 (Ticket #11 Slice 1b)"
       type: "image",
     });
 
-    await withGridlockTestServer(
-      { repository, geminiClient, imageEncoder: sharpImageEncoder },
-      async (baseUrl) => {
-        const res = await fetch(`${baseUrl}/api/illustrations/branch`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            interactionId: "inter_jpeg_1",
-            scenarioPrompt: "Simulate +500MW substation interconnection",
-          }),
-        });
-        assert.equal(res.status, 201);
-        const body = (await res.json()) as {
-          plate: { illustrationId: string; watermarkText: string };
-        };
-        assert.equal(body.plate.watermarkText, SCENARIO_BRANCH_WATERMARK);
-        assert.deepEqual(capturedSdkRequests[1]?.response_format, {
-          type: "image",
-        });
+    const encodedBranch = await sharpImageEncoder(
+      { mime_type: "image/jpeg", data: jpegBuf.toString("base64") },
+      { isBranch: true, watermarkText: SCENARIO_BRANCH_WATERMARK }
+    );
+    assert.equal(encodedBranch.ok, true);
+    if (!encodedBranch.ok) {
+      return;
+    }
 
+    const legacyNow = new Date("2026-11-01T00:00:00.000Z");
+    const legacyPlate = GeneratedIllustrationSchema.parse({
+      illustrationId: `branch_${DEFAULT_TIMELINE_ID}_t2_sharp_legacy`,
+      timelineId: DEFAULT_TIMELINE_ID,
+      turnNumber: 2,
+      model: PAINTER_AGENT_MODEL,
+      interactionId: "inter_jpeg_legacy_branch",
+      parentInteractionId: boot.illustration.interactionId,
+      parentIllustrationId: boot.illustration.illustrationId,
+      rebootstrappedFromParentWebp: false,
+      projectNumbers: boot.illustration.projectNumbers,
+      triggeringObservationIds: boot.illustration.triggeringObservationIds,
+      rawCaptureHashes: boot.illustration.rawCaptureHashes,
+      prompt: "Legacy watermarked branch fixture",
+      storageUri: `${ARTIFACT_BUCKET_URI}/branches/ephemeral/${DEFAULT_TIMELINE_ID}/branch_${DEFAULT_TIMELINE_ID}_t2_sharp_legacy.webp`,
+      mimeType: "image/webp",
+      byteLength: encodedBranch.webpBuffer.byteLength,
+      sha256: createHash("sha256").update(encodedBranch.webpBuffer).digest("hex"),
+      isBranch: true,
+      scenarioPrompt: "Simulate +500MW substation interconnection",
+      epistemicLabel: SCENARIO_BRANCH_WATERMARK,
+      watermarkText: SCENARIO_BRANCH_WATERMARK,
+      createdAt: legacyNow.toISOString(),
+      expiresAt: new Date(legacyNow.getTime() + NINETY_DAYS_MS).toISOString(),
+    });
+    await repository.saveGeneratedIllustration(legacyPlate, encodedBranch.webpBuffer);
+
+    await withGridlockTestServer(
+      { repository, imageEncoder: sharpImageEncoder, now: () => legacyNow },
+      async (baseUrl) => {
         const assetRes = await fetch(
-          `${baseUrl}/api/illustrations/assets/${encodeURIComponent(body.plate.illustrationId)}.webp`
+          `${baseUrl}/api/illustrations/assets/${encodeURIComponent(legacyPlate.illustrationId)}.webp`
         );
         assert.equal(assetRes.status, 200);
+        assert.equal(assetRes.headers.get("cache-control"), "no-store");
         const branchWebp = Buffer.from(await assetRes.arrayBuffer());
         assert.equal(isWebpBuffer(branchWebp), true);
 

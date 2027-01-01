@@ -6,7 +6,6 @@ import { describe, test } from "node:test";
 import {
   ARTIFACT_BUCKET_URI,
   bootstrapCanvas,
-  branchTimeline,
   createGridlockHttpServer,
   createInMemoryGridlockRepository,
   DEFAULT_TIMELINE_ID,
@@ -14,6 +13,7 @@ import {
   FrameTimelineNodeSchema,
   NINETY_DAYS_MS,
   ObservationSchema,
+  PAINTER_AGENT_MODEL,
   paintMilestoneDelta,
   FrameTimelineResponseSchema,
   SCENARIO_BRANCH_WATERMARK,
@@ -147,35 +147,73 @@ async function seedLineageGraph() {
     ),
     gzBuffer
   );
-  const b1 = await branchTimeline(
-    {
-      parentInteractionId: t2.status === "illustration_painted" ? t2.illustration.interactionId : "",
-      scenarioPrompt: "Simulate +400MW interconnection delay",
-      now: new Date("2026-10-27T14:20:00.000Z"),
-    },
-    { repository, geminiClient }
-  );
-  const b2 = await branchTimeline(
-    {
-      parentInteractionId: b1.status === "illustration_painted" ? b1.illustration.interactionId : "",
-      scenarioPrompt: "Add ERCOT transmission constraint",
-      now: new Date("2026-12-10T14:20:00.000Z"),
-    },
-    { repository, geminiClient }
-  );
 
   assert.equal(t1.status, "illustration_painted");
   assert.equal(t2.status, "illustration_painted");
-  assert.equal(b1.status, "illustration_painted");
-  assert.equal(b2.status, "illustration_painted");
+
+  const b1Webp = createFixtureWebpBuffer("legacy-branch-1");
+  const b1CreatedAt = "2026-10-27T14:20:00.000Z";
+  const b1 = GeneratedIllustrationSchema.parse({
+    illustrationId: `branch_${DEFAULT_TIMELINE_ID}_t3_legacyb1`,
+    timelineId: DEFAULT_TIMELINE_ID,
+    turnNumber: 3,
+    model: PAINTER_AGENT_MODEL,
+    interactionId: "inter_seed_legacy_b1",
+    parentInteractionId: t2.illustration.interactionId,
+    parentIllustrationId: t2.illustration.illustrationId,
+    rebootstrappedFromParentWebp: false,
+    projectNumbers: t2.illustration.projectNumbers,
+    triggeringObservationIds: t2.illustration.triggeringObservationIds,
+    rawCaptureHashes: t2.illustration.rawCaptureHashes,
+    prompt: "Legacy speculative scenario branch 1",
+    storageUri: `${ARTIFACT_BUCKET_URI}/branches/ephemeral/${DEFAULT_TIMELINE_ID}/branch_${DEFAULT_TIMELINE_ID}_t3_legacyb1.webp`,
+    mimeType: "image/webp",
+    byteLength: b1Webp.byteLength,
+    sha256: createHash("sha256").update(b1Webp).digest("hex"),
+    isBranch: true,
+    scenarioPrompt: "Simulate +400MW interconnection delay",
+    epistemicLabel: SCENARIO_BRANCH_WATERMARK,
+    watermarkText: SCENARIO_BRANCH_WATERMARK,
+    createdAt: b1CreatedAt,
+    expiresAt: new Date(Date.parse(b1CreatedAt) + NINETY_DAYS_MS).toISOString(),
+  });
+  await repository.saveGeneratedIllustration(b1, b1Webp);
+
+  const b2Webp = createFixtureWebpBuffer("legacy-branch-2");
+  const b2CreatedAt = "2026-12-10T14:20:00.000Z";
+  const b2 = GeneratedIllustrationSchema.parse({
+    illustrationId: `branch_${DEFAULT_TIMELINE_ID}_t4_legacyb2`,
+    timelineId: DEFAULT_TIMELINE_ID,
+    turnNumber: 4,
+    model: PAINTER_AGENT_MODEL,
+    interactionId: "inter_seed_legacy_b2",
+    parentInteractionId: b1.interactionId,
+    parentIllustrationId: b1.illustrationId,
+    rebootstrappedFromParentWebp: false,
+    projectNumbers: b1.projectNumbers,
+    triggeringObservationIds: b1.triggeringObservationIds,
+    rawCaptureHashes: b1.rawCaptureHashes,
+    prompt: "Legacy speculative scenario branch 2",
+    storageUri: `${ARTIFACT_BUCKET_URI}/branches/ephemeral/${DEFAULT_TIMELINE_ID}/branch_${DEFAULT_TIMELINE_ID}_t4_legacyb2.webp`,
+    mimeType: "image/webp",
+    byteLength: b2Webp.byteLength,
+    sha256: createHash("sha256").update(b2Webp).digest("hex"),
+    isBranch: true,
+    scenarioPrompt: "Add ERCOT transmission constraint",
+    epistemicLabel: SCENARIO_BRANCH_WATERMARK,
+    watermarkText: SCENARIO_BRANCH_WATERMARK,
+    createdAt: b2CreatedAt,
+    expiresAt: new Date(Date.parse(b2CreatedAt) + NINETY_DAYS_MS).toISOString(),
+  });
+  await repository.saveGeneratedIllustration(b2, b2Webp);
 
   return {
     repository,
     obs1,
     t1: t1.illustration,
     t2: t2.illustration,
-    b1: b1.illustration,
-    b2: b2.illustration,
+    b1,
+    b2,
     h1,
     h2,
     hAged,
@@ -577,6 +615,55 @@ describe("GET /api/illustrations/assets/:illustrationId.webp HTTP Seam (Seam 3 A
 
         fault = "none";
         assert.equal((await fetch(assetUrl)).status, 200);
+      }
+    );
+  });
+
+  test("Retired POST /api/illustrations/branch returns 404, CORS narrows to GET, OPTIONS, and unexpired legacy isBranch docs remain readable", async () => {
+    const { repository, b1 } = await seedLineageGraph();
+    await withPlatesServer(
+      { repository, now: () => new Date("2026-11-01T00:00:00.000Z") },
+      async (baseUrl) => {
+        const branchRes = await fetch(`${baseUrl}/api/illustrations/branch`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            interactionId: b1.parentInteractionId,
+            scenarioPrompt: "Retired endpoint check",
+          }),
+        });
+        assert.equal(branchRes.status, 404);
+        assert.equal(
+          ((await branchRes.json()) as { error: string }).error,
+          "not_found"
+        );
+
+        const optionsRes = await fetch(`${baseUrl}/api/illustrations/timeline`, {
+          method: "OPTIONS",
+        });
+        assert.equal(optionsRes.status, 204);
+        assert.equal(
+          optionsRes.headers.get("access-control-allow-methods"),
+          "GET, OPTIONS"
+        );
+
+        const timelineRes = await fetch(`${baseUrl}/api/illustrations/timeline`);
+        assert.equal(timelineRes.status, 200);
+        assert.equal(
+          timelineRes.headers.get("access-control-allow-methods"),
+          "GET, OPTIONS"
+        );
+        const timeline = FrameTimelineResponseSchema.parse(await timelineRes.json());
+        assert.ok(
+          timeline.nodes.some((node) => node.plate.illustrationId === b1.illustrationId)
+        );
+
+        const legacyAssetRes = await fetch(
+          `${baseUrl}/api/illustrations/assets/${encodeURIComponent(b1.illustrationId)}.webp`
+        );
+        assert.equal(legacyAssetRes.status, 200);
+        assert.equal(legacyAssetRes.headers.get("cache-control"), "no-store");
+        assert.ok(isWebpBuffer(Buffer.from(await legacyAssetRes.arrayBuffer())));
       }
     );
   });

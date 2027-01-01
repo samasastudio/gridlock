@@ -60,7 +60,7 @@ export type PainterMilestoneGateOutcome =
       milestoneObservations: Observation[];
     };
 
-export function createPainterTurnContext(
+function createPainterTurnContext(
   params: {
     timelineId: string;
     existingPlates: readonly GeneratedIllustration[];

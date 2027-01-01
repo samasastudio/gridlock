@@ -55,7 +55,7 @@ const assetErr = (
   message: string
 ): GetGeneratedIllustrationAssetResult => ({ ok: false, error, message });
 
-export async function hydrateTimelineNodes(
+async function hydrateTimelineNodes(
   plates: readonly GeneratedIllustration[],
   repository: Pick<
     GridlockRepository,

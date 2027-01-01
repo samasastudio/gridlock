@@ -51,8 +51,6 @@ export {
   ArtifactBucketUriSchema,
   BACKFILL_ERA_IDS,
   BackfillEraIdSchema,
-  BranchIllustrationRequestSchema,
-  BranchIllustrationResponseSchema,
   CANDIDATE_SELECTOR_PATCH_JSON_SCHEMA,
   CANONICAL_EXEMPT_FIRESTORE_COLLECTIONS,
   CANONICAL_MILESTONE_LABEL,
