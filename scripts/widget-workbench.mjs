@@ -17,7 +17,6 @@ import {
   paintMilestoneDelta,
   ProjectSchema,
   RawCaptureSchema,
-  UI_ORCHESTRATION_AGENT_MODEL,
 } from "../packages/core/src/index.ts";
 import { HealedWithAmortization } from "../packages/widgets/stories/GridlockRepairChangelogWidget.stories.tsx";
 
@@ -64,89 +63,6 @@ function buildWorkbenchArtifact(sha256, capturedAt, expiresAt) {
     expiresAt,
     referencedByMilestone: false,
   });
-}
-
-function planWorkbenchWorkspaceNodes(parsedPrompt) {
-  const queryText = String(parsedPrompt?.query ?? "").toLowerCase();
-  if (/\b(zero|empty|none)\b/.test(queryText)) {
-    return [];
-  }
-
-  const catalog = parsedPrompt?.catalog ?? {};
-  const projects = Array.isArray(catalog.projects) ? catalog.projects : [];
-  const timelines = Array.isArray(catalog.timelines) ? catalog.timelines : [];
-  const connectors = Array.isArray(catalog.connectors) ? catalog.connectors : [];
-  const currentNodes = Array.isArray(parsedPrompt?.currentWorkspace?.nodes)
-    ? parsedPrompt.currentWorkspace.nodes
-    : [];
-  const existingNodeId = (component, fallback) =>
-    currentNodes.find((n) => n?.component === component)?.nodeId ?? fallback;
-
-  const primaryProject = projects[0]?.projectNumber;
-  const hydratableProjects = projects
-    .filter((p) => p?.timelineHydratable)
-    .map((p) => p.projectNumber);
-  const timelineId = timelines[0]?.timelineId;
-  const connectorId = connectors[0]?.connectorId;
-  const wantsHealth = /\b(health|repair|connector)\b/.test(queryText);
-  const wantsComparison = /\b(compare|metric|filing|data center|corridor)\b/.test(queryText);
-
-  if (currentNodes.length > 0 && wantsHealth) {
-    return [
-      ...(timelineId && currentNodes.some((n) => n?.component === "FrameTimelineScrubber")
-        ? [{
-            nodeId: existingNodeId("FrameTimelineScrubber", "workbench-frame-scrubber"),
-            component: "FrameTimelineScrubber",
-            timelineId,
-          }]
-        : []),
-      ...(connectorId
-        ? [{
-            nodeId: existingNodeId("ConnectorHealthCard", "workbench-connector-health"),
-            component: "ConnectorHealthCard",
-            connectorId,
-          }]
-        : []),
-    ];
-  }
-
-  return [
-    ...(primaryProject && !wantsHealth
-      ? [{
-          nodeId: existingNodeId("ProjectDossierCard", "workbench-dossier"),
-          component: "ProjectDossierCard",
-          projectNumber: primaryProject,
-        }]
-      : []),
-    ...(timelineId
-      ? [{
-          nodeId: existingNodeId("FrameTimelineScrubber", "workbench-frame-scrubber"),
-          component: "FrameTimelineScrubber",
-          timelineId,
-        }]
-      : []),
-    ...(hydratableProjects.length > 0 && !wantsHealth
-      ? [{
-          nodeId: existingNodeId("ObservationTimeline", "workbench-observations"),
-          component: "ObservationTimeline",
-          projectNumbers: hydratableProjects,
-        }]
-      : []),
-    ...(projects.length > 0 && wantsComparison && !wantsHealth
-      ? [{
-          nodeId: existingNodeId("MetricComparisonTable", "workbench-comparison"),
-          component: "MetricComparisonTable",
-          projectNumbers: projects.map((p) => p.projectNumber),
-        }]
-      : []),
-    ...(connectorId && wantsHealth
-      ? [{
-          nodeId: existingNodeId("ConnectorHealthCard", "workbench-connector-health"),
-          component: "ConnectorHealthCard",
-          connectorId,
-        }]
-      : []),
-  ];
 }
 
 async function seedWorkbenchFrameTimeline(repo) {
@@ -249,19 +165,6 @@ async function seedWorkbenchFrameTimeline(repo) {
       async create(request) {
         interactionState.seq += 1;
         const seq = interactionState.seq;
-
-        if (request?.model === UI_ORCHESTRATION_AGENT_MODEL) {
-          const parsedPrompt =
-            typeof request.input === "string" ? JSON.parse(request.input) : {};
-          const nodes = planWorkbenchWorkspaceNodes(parsedPrompt);
-
-          return {
-            id: `inter_workbench_plan_${seq}`,
-            status: "completed",
-            output_text: JSON.stringify({ nodes }),
-            usage: { total_tokens: 185 },
-          };
-        }
 
         return {
           id: `inter_workbench_${seq}`,
@@ -659,46 +562,15 @@ async function verifyWorkbenchTimelineSeam(baseUrl) {
 }
 
 async function verifyWorkbenchInvestigateSeam(baseUrl) {
-  const initialRes = await fetch(`${baseUrl}/api/investigate/plan`, {
+  const res = await fetch(`${baseUrl}/api/investigate/plan`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       query: "Compare Red Oak 345kV data center filings",
     }),
   });
-  if (initialRes.status !== 200) {
-    throw new Error(`/api/investigate/plan expected HTTP 200, got ${initialRes.status}`);
-  }
-  const initialPlan = await initialRes.json();
-  const initialNodes = initialPlan?.workspace?.nodes ?? [];
-  if (!Array.isArray(initialNodes) || initialNodes.length < 2) {
-    throw new Error("Expected >= 2 hydrated workspace cards from POST /api/investigate/plan");
-  }
-  if (!initialNodes.some((n) => n.component === "ProjectDossierCard")) {
-    throw new Error("Expected ProjectDossierCard in initial POST /api/investigate/plan response");
-  }
-  if (initialNodes.some((n) => n.component === "ConnectorHealthCard")) {
-    throw new Error("Expected initial filing query to omit ConnectorHealthCard before health refinement");
-  }
-
-  const refineRes = await fetch(`${baseUrl}/api/investigate/plan`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      query: "Focus on TDLR connector health and repair amortization",
-      currentLayout: initialPlan.workspace,
-    }),
-  });
-  if (refineRes.status !== 200) {
-    throw new Error(`/api/investigate/plan refinement expected HTTP 200, got ${refineRes.status}`);
-  }
-  const refinedPlan = await refineRes.json();
-  const refinedNodes = refinedPlan?.workspace?.nodes ?? [];
-  if (!refinedNodes.some((n) => n.component === "ConnectorHealthCard")) {
-    throw new Error("Expected ConnectorHealthCard in refined POST /api/investigate/plan response");
-  }
-  if (refinedNodes.some((n) => n.component === "ProjectDossierCard")) {
-    throw new Error("Expected in-place health refinement to replace ProjectDossierCard from initial layout");
+  if (res.status !== 404) {
+    throw new Error(`/api/investigate/plan expected HTTP 404, got ${res.status}`);
   }
 }
 
@@ -716,7 +588,7 @@ server.listen(PORT, HOST, async () => {
       await verifyWorkbenchTimelineSeam(baseUrl);
       await verifyWorkbenchInvestigateSeam(baseUrl);
       console.log(
-        "Widget workbench smoke check OK (/, /bundle.js, /atlas-tokens.css, /api/repairs/changelog, /api/efficiency/scorecard, /api/illustrations/*, /api/investigate/plan)"
+        "Widget workbench smoke check OK (/, /bundle.js, /atlas-tokens.css, /api/repairs/changelog, /api/efficiency/scorecard, /api/illustrations/*, /api/investigate/plan=404)"
       );
       server.close(() => process.exit(0));
     } catch (err) {

@@ -3,7 +3,6 @@ import {
   type ConnectorConfig,
   type TdlrSearchFilter,
 } from "./filing-models.ts";
-import type { WorkspaceCardType } from "./workspace-layout-models.ts";
 import type { EfficiencyScorecard } from "./run-record-models.ts";
 import { GcsBucketUriSchema } from "./primitives.ts";
 
@@ -26,7 +25,6 @@ export const NAIVE_COST_PER_TOKEN_USD = 0.0000025;
 export const DEFAULT_GCP_PROJECT_ID = "gen-lang-client-0450454349";
 export const REPAIR_AGENT_MODEL = "gemini-3.8-flash" as const;
 export const PAINTER_AGENT_MODEL = "gemini-3-pro-image" as const;
-export const UI_ORCHESTRATION_AGENT_MODEL = "gemini-3.8-flash" as const;
 export const DEFAULT_TIMELINE_ID = "texas-corridor-main" as const;
 export const SCENARIO_BRANCH_WATERMARK =
   "Scenario Branch / Unverified Projection" as const;
@@ -34,12 +32,6 @@ export const CANONICAL_MILESTONE_LABEL =
   "Canonical Filing Milestone" as const;
 export const MAX_SCENARIO_PROMPT_LENGTH = 1_000;
 export const DEFAULT_MAX_BRANCHES_PER_TIMELINE = 25;
-export const MAX_WORKSPACE_NODES = 6;
-export const MAX_PROJECTS_PER_CARD = 10;
-export const MAX_INVESTIGATE_QUERY_LENGTH = 1_000;
-export const MAX_INVESTIGATE_BODY_BYTES = 131_072;
-export const MAX_ORCHESTRATION_CATALOG_PROJECTS = 50;
-export const CONNECTOR_HEALTH_RECENT_RUNS_LIMIT = 10;
 export const RECENT_RUN_RECORDS_LIMIT = 50;
 
 export const DEFAULT_TDLR_SEARCH_FILTERS: readonly TdlrSearchFilter[] = [
@@ -123,72 +115,4 @@ export const CANDIDATE_SELECTOR_PATCH_JSON_SCHEMA: Record<string, unknown> = {
     rootCauseSummary: { type: "string" },
   },
   required: ["rootCauseSummary"],
-};
-
-const ORCHESTRATION_PROJECT_NUMBERS_JSON_SCHEMA: Record<string, unknown> = {
-  type: "array",
-  minItems: 1,
-  maxItems: MAX_PROJECTS_PER_CARD,
-  items: { type: "string" },
-};
-
-function buildOrchestrationCardJsonSchema(
-  component: WorkspaceCardType,
-  extraProperties: Record<string, unknown>,
-  requiredExtraKeys: readonly string[]
-): Record<string, unknown> {
-  return {
-    type: "object",
-    additionalProperties: false,
-    properties: {
-      nodeId: { type: "string" },
-      component: { type: "string", enum: [component] },
-      ...extraProperties,
-    },
-    required: ["nodeId", "component", ...requiredExtraKeys],
-  };
-}
-
-export const ORCHESTRATION_LAYOUT_SPEC_JSON_SCHEMA: Record<string, unknown> = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    nodes: {
-      type: "array",
-      maxItems: MAX_WORKSPACE_NODES,
-      items: {
-        anyOf: [
-          buildOrchestrationCardJsonSchema(
-            "ProjectDossierCard",
-            { projectNumber: { type: "string" } },
-            ["projectNumber"]
-          ),
-          buildOrchestrationCardJsonSchema(
-            "FrameTimelineScrubber",
-            {
-              timelineId: { type: "string" },
-              initialIllustrationId: { type: "string" },
-            },
-            ["timelineId"]
-          ),
-          buildOrchestrationCardJsonSchema(
-            "ObservationTimeline",
-            { projectNumbers: ORCHESTRATION_PROJECT_NUMBERS_JSON_SCHEMA },
-            ["projectNumbers"]
-          ),
-          buildOrchestrationCardJsonSchema(
-            "MetricComparisonTable",
-            { projectNumbers: ORCHESTRATION_PROJECT_NUMBERS_JSON_SCHEMA },
-            ["projectNumbers"]
-          ),
-          buildOrchestrationCardJsonSchema(
-            "ConnectorHealthCard",
-            { connectorId: { type: "string" } },
-            ["connectorId"]
-          ),
-        ],
-      },
-    },
-  },
-  required: ["nodes"],
 };

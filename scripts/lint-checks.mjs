@@ -86,8 +86,6 @@ const LEGACY_SINGLE_LINE_CSS_FILES = new Set([
 
 const LEGACY_MERGED_ASSERTION_FILES = new Set([
   "packages/core/test/artifact-bucket-uri.test.ts",
-  "packages/core/test/investigate-filing-cards.test.ts",
-  "packages/core/test/investigate-seam-cards.test.ts",
   "packages/core/test/tdlr-connector.test.ts",
   "packages/widgets/test/repair-changelog-timeline.test.tsx",
   "packages/widgets/test/repair-changelog-widget.test.tsx",
@@ -99,8 +97,6 @@ const LEGACY_MERGED_ASSERTION_FILES = new Set([
 const LEGACY_USE_CASE_HTTP_STATUS_FILES = new Set([
   "packages/core/src/use-cases/branch-illustration.ts",
   "packages/core/src/use-cases/preflight-site-access.ts",
-  "packages/core/src/use-cases/run-ui-orchestration-agent.ts",
-  "packages/core/src/use-cases/helpers/investigate-orchestration-prompt.ts",
 ]);
 
 const LEGACY_BARREL_HELPER_EXPORTS = new Set([

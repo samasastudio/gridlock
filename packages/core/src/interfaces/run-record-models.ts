@@ -24,8 +24,8 @@ export const RunStageSchema = z.enum([
   "painter_bootstrap",
   "painter_milestone_gate",
   "painter_milestone_delta",
-  "painter_branch_timeline",
-  "ui_orchestration_agent",
+  "painter_branch_timeline", // Legacy read-compat only (never emitted by new writes)
+  "ui_orchestration_agent", // Legacy read-compat only (never emitted by new writes)
 ]);
 
 export type RunStage = z.infer<typeof RunStageSchema>;
