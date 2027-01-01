@@ -126,4 +126,51 @@ describe("Atlas Dossier Operate Mode, Overlays & Interaction Craft (Ticket 04)",
       assert.match(win.getComputedStyle(operateHeading).fontFamily, /Inter/);
     });
   });
+
+  test("Seam G2.6: hover-surface foreground tokens meet WCAG 2.2 AA and no :hover rule pairs accent-ink on surface-hover", () => {
+    const relLuminance = ([r, g, b]: readonly [number, number, number]): number => {
+      const [linR, linG, linB] = [r, g, b].map((channel) => {
+        const s = channel / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * linR! + 0.7152 * linG! + 0.0722 * linB!;
+    };
+    const hexToRgb = (hex: string): readonly [number, number, number] => {
+      const clean = hex.replace("#", "");
+      return [
+        Number.parseInt(clean.slice(0, 2), 16),
+        Number.parseInt(clean.slice(2, 4), 16),
+        Number.parseInt(clean.slice(4, 6), 16),
+      ];
+    };
+    const contrast = (a: string, b: string): number => {
+      const la = relLuminance(hexToRgb(a));
+      const lb = relLuminance(hexToRgb(b));
+      return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    };
+
+    assert.ok(contrast("#22272d", "#e8e5dc") >= 4.5);
+    assert.ok(contrast("#a63a1f", "#e8e5dc") >= 4.5);
+    assert.ok(contrast("#f4efe6", "#35404d") >= 4.5);
+    assert.ok(contrast("#aeb6be", "#35404d") >= 4.5);
+    assert.ok(contrast("#e06d53", "#35404d") < 4.5);
+
+    const repairCss = extractStylesheetText(
+      renderToStaticMarkup(<GridlockRepairChangelogWidget {...HealedWithAmortization.args} theme="nocturnal" />)
+    );
+    const timelineCss = extractStylesheetText(
+      renderToStaticMarkup(<GridlockTimelineWidget {...CanonicalAndBranchTimeline.args} theme="nocturnal" apiBaseUrl="" />)
+    );
+    const hoverBlocks = `${repairCss}\n${timelineCss}`.match(/[^{}]*:hover[^{]*\{[^}]*\}/g) ?? [];
+    assert.ok(hoverBlocks.length > 0);
+    for (const block of hoverBlocks) {
+      const hasAccentInkText = /(?:^|[\s;{])color:\s*var\(--gridlock-accent-ink\)/.test(block);
+      const hasSurfaceHoverBg = /background-color:\s*var\(--gridlock-surface-hover\)/.test(block);
+      assert.equal(
+        hasAccentInkText && hasSurfaceHoverBg,
+        false,
+        `Avoid pairing --gridlock-accent-ink text with --gridlock-surface-hover background: ${block}`
+      );
+    }
+  });
 });

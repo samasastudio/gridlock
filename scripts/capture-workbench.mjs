@@ -9,6 +9,7 @@ function parseArgs(argv) {
     url: "http://127.0.0.1:6006",
     story: "",
     mode: "",
+    allowMotion: false,
     outDir: join(homedir(), ".cache", "gridlock-screenshots"),
   };
 
@@ -22,6 +23,8 @@ function parseArgs(argv) {
       if (value === "operate" || value === "editorial") {
         parsed.mode = value;
       }
+    } else if (arg === "--allow-motion") {
+      parsed.allowMotion = true;
     } else if (arg.startsWith("--out=")) {
       parsed.outDir = resolve(arg.slice("--out=".length));
     }
@@ -51,6 +54,8 @@ function findPlaywrightCoreEntry() {
     }
   }
 
+  candidates.push(join(home, "samasastudio", "saj-agy-toolkit", "tools", "ui-climb", "node_modules", "playwright-core", "index.mjs"));
+  candidates.push(join(home, "samasastudio", "saj-agy-toolkit", "tools", "ui-climb", "node_modules", "playwright-core", "index.js"));
   candidates.push(resolve(process.cwd(), "../saj-agy-toolkit/tools/ui-climb/node_modules/playwright-core/index.mjs"));
   candidates.push(resolve(process.cwd(), "../saj-agy-toolkit/tools/ui-climb/node_modules/playwright-core/index.js"));
   candidates.push(join(process.cwd(), "node_modules", "playwright-core", "index.mjs"));
@@ -80,7 +85,7 @@ function findChromeExecutable() {
 }
 
 async function main() {
-  const { url, story, mode, outDir } = parseArgs(process.argv.slice(2));
+  const { url, story, mode, allowMotion, outDir } = parseArgs(process.argv.slice(2));
   const playwrightEntry = findPlaywrightCoreEntry();
   if (!playwrightEntry) {
     console.error(
@@ -120,6 +125,9 @@ async function main() {
 
   try {
     const page = await browser.newPage();
+    if (!allowMotion) {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+    }
     for (const shot of shots) {
       await page.setViewportSize({ width: shot.width, height: shot.height });
       const targetUrl = new URL(url);
@@ -131,6 +139,9 @@ async function main() {
         targetUrl.searchParams.set("mode", mode);
       }
       await page.goto(targetUrl.toString(), { waitUntil: "networkidle" });
+      await page.evaluate(async () => {
+        await document.fonts?.ready;
+      });
       const outPath = join(outDir, shot.name);
       await page.screenshot({ path: outPath, fullPage: true });
       console.log(outPath);

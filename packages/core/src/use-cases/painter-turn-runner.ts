@@ -281,10 +281,7 @@ export async function finalizePaintedIllustrationTurn(
   if (!interactionId) {
     return failClosedPainter(ctx, { stage: params.stage, reason: "Gemini painter interaction missing required interaction.id", errorCode: "interaction_failed", tokensUsed, observations: params.observations });
   }
-  const encoded = await ctx.imageEncoder(interaction.output_image, {
-    isBranch: false,
-    watermarkText: null,
-  });
+  const encoded = await ctx.imageEncoder(interaction.output_image);
   if (!encoded.ok) {
     return failClosedPainter(ctx, { stage: params.stage, reason: encoded.reason, errorCode: "corrupt_or_empty_image", tokensUsed, interactionId, observations: params.observations });
   }

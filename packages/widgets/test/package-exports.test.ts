@@ -26,6 +26,15 @@ const RETIRED_SYMBOLS = [
   "buildScenarioBranchUrl",
 ] as const;
 
+const RETIRED_TYPE_SYMBOLS = [
+  "GridlockConsoleWidgetProps",
+  "WorkspaceLayoutRendererProps",
+  "SubmitInvestigationPlanOptions",
+  "SubmitInvestigationPlanResult",
+  "SubmitScenarioBranchOptions",
+  "SubmitScenarioBranchResult",
+] as const;
+
 function collectDtsFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const fullPath = join(dir, entry.name);
@@ -220,7 +229,7 @@ describe("@samasastudio/gridlock-widgets compiled package exports", () => {
     }
 
     const indexDts = readFileSync(join(DIST_TYPES_DIR, "index.d.ts"), "utf-8");
-    for (const retiredSymbol of RETIRED_SYMBOLS) {
+    for (const retiredSymbol of [...RETIRED_SYMBOLS, ...RETIRED_TYPE_SYMBOLS]) {
       assert.equal(
         new RegExp(`\\b${retiredSymbol}\\b`).test(indexDts),
         false,

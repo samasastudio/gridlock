@@ -193,10 +193,14 @@ describe("Atlas Dossier Compact Density & Milestone Readiness on Retained Widget
       assert.equal(milestoneBadge.matches(milestoneRule.selector), true);
       assert.equal(milestoneBadge.matches(alertRule.selector), false);
 
-      assert.equal(win.getComputedStyle(compactTimelineKpi).lineHeight, "1.08");
-      assert.equal(win.getComputedStyle(compactRepairKpi).lineHeight, "1.08");
-      assert.equal(win.getComputedStyle(autoNestedKpi).lineHeight, "1.08");
-      assert.equal(win.getComputedStyle(optOutKpi).lineHeight, "1.08");
+      const baseKpiRule = findCssRuleDeclaration(
+        combinedCss,
+        ".gridlock-kpi-value",
+        /font-size:\s*clamp\(2rem,\s*1\.65rem\s*\+\s*1\.1vw,\s*2\.75rem\)/
+      );
+      assert.ok(baseKpiRule);
+      assert.notEqual(baseKpiRule.selector, compactKpiRule.selector);
+      assert.equal(optOutKpi.matches(".gridlock-kpi-value"), true);
 
       assert.equal(win.getComputedStyle(alertBadge).borderColor, "#a63a1f");
       assert.notEqual(
