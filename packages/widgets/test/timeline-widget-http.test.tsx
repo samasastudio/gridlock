@@ -47,7 +47,7 @@ describe("<GridlockTimelineWidget /> Multi-Mode Shell, KPIs & Adaptive Summary (
     const remFontSizes = Array.from(styleBlock.matchAll(/font-size:\s*([0-9.]+)rem/g), (match) => Number(match[1]));
     assert.ok(remFontSizes.length > 0 && remFontSizes.every((size) => size >= 0.75));
     assert.match(diurnalHtml, /data-gridlock-theme="diurnal"/);
-    assert.match(diurnalHtml, /--gridlock-radius:\s*0rem/);
+    assert.match(diurnalHtml, /--gridlock-radius:\s*var\(--plate-radius,\s*0px\)/);
 
     const nocturnalHtml = renderToStaticMarkup(<GridlockTimelineWidget timeline={seeded.timeline} theme="nocturnal" apiBaseUrl="" />);
     assert.match(nocturnalHtml, /data-gridlock-theme="nocturnal"/);

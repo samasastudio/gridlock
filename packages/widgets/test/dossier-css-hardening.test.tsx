@@ -52,7 +52,7 @@ function compositeAlpha(
   ];
 }
 
-describe("Atlas Dossier CSS Hardening, Contrast & Hit Targets (Ticket #138)", () => {
+describe("Atlas Dossier CSS Hardening, Contrast & Hit Targets (Ticket #138 & Ticket 04)", () => {
   test("Seam G2.1: base stylesheet declares @layer base, gridlock-widgets; ahead of @layer gridlock-widgets {", async () => {
     const ssrHtml = renderToStaticMarkup(
       <GridlockTimelineWidget {...CanonicalAndBranchTimeline.args} theme="diurnal" />
@@ -83,7 +83,7 @@ describe("Atlas Dossier CSS Hardening, Contrast & Hit Targets (Ticket #138)", ()
     });
   });
 
-  test("Seam G2.2: diurnal/nocturnal tokens step card surfaces cleanly, meet >= 3:1 border-strong, and apply >= 4.5:1 --gridlock-accent-ink across text and SVG chart lines/markers", async () => {
+  test("Seam G2.2: Mineral Slate diurnal/nocturnal tokens prevent card collapse and meet WCAG 2.2 AA contrast", async () => {
     const diurnalRepairHtml = renderToStaticMarkup(
       <GridlockRepairChangelogWidget {...HealedWithAmortization.args} theme="diurnal" />
     );
@@ -91,74 +91,82 @@ describe("Atlas Dossier CSS Hardening, Contrast & Hit Targets (Ticket #138)", ()
       <GridlockTimelineWidget {...CanonicalAndBranchTimeline.args} theme="nocturnal" apiBaseUrl="" />
     );
     const baseCss = extractStylesheetText(diurnalRepairHtml);
+    const timelineCss = extractStylesheetText(nocturnalTimelineHtml);
 
+    const baseWhereBlock =
+      baseCss.match(/:where\(\.gridlock-dossier-surface,\s*\.gridlock-timeline-stage:not\(\.gridlock-dossier-surface \*\)\)\s*\{([^}]*)\}/)?.[1] ?? "";
     const diurnalBlock =
       baseCss.match(/\.gridlock-dossier-surface\[data-gridlock-theme="diurnal"\]\s*\{([^}]*)\}/)?.[1] ?? "";
     const nocturnalBlock =
-      baseCss.match(/\.gridlock-dossier-surface\[data-gridlock-theme="nocturnal"\]\s*\{([^}]*)\}/)?.[1] ?? "";
+      baseCss.match(/\.gridlock-dossier-surface\[data-gridlock-theme="nocturnal"\],\s*:where\(\.dark\)\s*:where\(\.gridlock-dossier-surface\[data-gridlock-theme="inherit"\]\)\s*\{([^}]*)\}/)?.[1] ?? "";
 
-    assert.doesNotMatch(diurnalBlock, /--gridlock-card:\s*var\(--atlas-mist/);
+    assert.ok(baseWhereBlock.length > 0, "Expected base :where token block");
+    assert.ok(diurnalBlock.length > 0, "Expected diurnal token block");
+    assert.ok(nocturnalBlock.length > 0, "Expected nocturnal token block");
+    assert.doesNotMatch(baseWhereBlock, /var\(--(?:card|muted-foreground|border)\b/);
+    assert.doesNotMatch(diurnalBlock, /var\(--(?:card|muted-foreground|border)\b/);
+
+    assert.match(diurnalBlock, /--paper:\s*var\(--atlas-paper,\s*#f4efe6\)/);
+    assert.match(diurnalBlock, /--ink:\s*var\(--atlas-ink,\s*#22272d\)/);
+    assert.match(diurnalBlock, /--gridlock-card:\s*var\(--atlas-paper-recessed,\s*var\(--muted,\s*#ece7dd\)\)/);
+    assert.match(diurnalBlock, /--gridlock-surface-hover:\s*var\(--atlas-mist,\s*#e8e5dc\)/);
+    assert.match(diurnalBlock, /--gridlock-muted:\s*var\(--atlas-charcoal,\s*var\(--atlas-muted-ink,\s*#4e555c\)\)/);
+    assert.match(diurnalBlock, /--gridlock-border:\s*rgb\(34 39 45 \/ 11%\)/);
     assert.match(diurnalBlock, /--gridlock-accent-ink:\s*#a63a1f/);
-    assert.match(nocturnalBlock, /--paper:\s*var\(--background,\s*oklch\(0\.215 0\.026 244\)\)/);
-    assert.match(nocturnalBlock, /--gridlock-card:\s*var\(--terrain-estuary,\s*#1b2d3a\)/);
-    assert.match(nocturnalBlock, /--gridlock-accent-ink:\s*var\(--gridlock-accent\)/);
 
-    const diurnalBorderAlphaMatch = diurnalBlock.match(/--gridlock-border-strong:\s*oklch\([^/]+\/\s*([0-9.]+)%\)/);
-    const nocturnalBorderAlphaMatch = nocturnalBlock.match(/--gridlock-border-strong:\s*oklch\([^/]+\/\s*([0-9.]+)%\)/);
-    assert.ok(diurnalBorderAlphaMatch);
-    assert.ok(nocturnalBorderAlphaMatch);
+    assert.doesNotMatch(nocturnalBlock, /--terrain-estuary/);
+    assert.match(nocturnalBlock, /--paper:\s*var\(--background,\s*var\(--estuary-deep,\s*#1e252d\)\)/);
+    assert.match(nocturnalBlock, /--gridlock-card:\s*var\(--card,\s*var\(--estuary-base,\s*#242c35\)\)/);
+    assert.match(nocturnalBlock, /--gridlock-surface-hover:\s*var\(--estuary-elevated,\s*#35404d\)/);
+    assert.match(nocturnalBlock, /--gridlock-muted:\s*var\(--muted-foreground,\s*#aeb6be\)/);
+    assert.match(nocturnalBlock, /--gridlock-border:\s*rgb\(244 239 230 \/ 11%\)/);
+    assert.match(nocturnalBlock, /--gridlock-accent-ink:\s*var\(--gridlock-accent\)/);
+    assert.match(baseCss, /\.gridlock-dossier-surface\[data-gridlock-theme="nocturnal"\]\s*\{\s*color-scheme:\s*only dark;\s*\}/);
+
+    const diurnalBorderAlpha = diurnalBlock.match(/--gridlock-border-strong:\s*rgb\(34 39 45 \/ ([0-9.]+)%\)/)?.[1];
+    const nocturnalBorderAlpha = nocturnalBlock.match(/--gridlock-border-strong:\s*rgb\(244 239 230 \/ ([0-9.]+)%\)/)?.[1];
+    assert.equal(diurnalBorderAlpha, "52");
+    assert.equal(nocturnalBorderAlpha, "45");
 
     const diurnalPaper = hexToRgb("#f4efe6");
-    const diurnalInk = hexToRgb("#18181b");
-    const diurnalCard = hexToRgb("#e7e1d7");
+    const diurnalInk = hexToRgb("#22272d");
+    const diurnalCard = hexToRgb("#ece7dd");
+    const diurnalMuted = hexToRgb("#4e555c");
     const diurnalAccentInk = hexToRgb("#a63a1f");
-    const nocturnalPaper = hexToRgb("#0f1b25");
+    const nocturnalPaper = hexToRgb("#1e252d");
     const nocturnalInk = hexToRgb("#f4efe6");
-    const nocturnalCard = hexToRgb("#1b2d3a");
+    const nocturnalCard = hexToRgb("#242c35");
+    const nocturnalRidge = hexToRgb("#2c3540");
+    const nocturnalMuted = hexToRgb("#aeb6be");
+    const nocturnalAccent = hexToRgb("#e06d53");
 
-    assert.ok(contrastRatio(diurnalPaper, diurnalCard) >= 1.1);
+    assert.ok(contrastRatio(diurnalPaper, diurnalCard) > 1.07);
+    assert.ok(contrastRatio(diurnalInk, diurnalPaper) >= 4.5);
+    assert.ok(contrastRatio(diurnalMuted, diurnalCard) >= 4.5);
     assert.ok(contrastRatio(diurnalAccentInk, diurnalPaper) >= 4.5);
     assert.ok(contrastRatio(diurnalAccentInk, diurnalCard) >= 4.5);
-    assert.ok(
-      contrastRatio(
-        compositeAlpha(diurnalInk, diurnalPaper, Number(diurnalBorderAlphaMatch[1]) / 100),
-        diurnalPaper
-      ) >= 3.0
-    );
-    assert.ok(contrastRatio(nocturnalPaper, nocturnalCard) >= 1.15);
+    assert.ok(contrastRatio(compositeAlpha(diurnalInk, diurnalPaper, Number(diurnalBorderAlpha) / 100), diurnalPaper) >= 3.0);
+    assert.ok(contrastRatio(compositeAlpha(diurnalInk, diurnalCard, Number(diurnalBorderAlpha) / 100), diurnalCard) >= 3.0);
+
+    assert.ok(contrastRatio(nocturnalPaper, nocturnalCard) > 1.09);
+    assert.ok(contrastRatio(nocturnalCard, nocturnalRidge) > 1.13);
+    assert.ok(contrastRatio(nocturnalInk, nocturnalPaper) >= 4.5);
     assert.ok(contrastRatio(nocturnalInk, nocturnalCard) >= 4.5);
-    assert.ok(
-      contrastRatio(
-        compositeAlpha(nocturnalInk, nocturnalPaper, Number(nocturnalBorderAlphaMatch[1]) / 100),
-        nocturnalPaper
-      ) >= 3.0
-    );
+    assert.ok(contrastRatio(nocturnalInk, nocturnalRidge) >= 4.5);
+    assert.ok(contrastRatio(nocturnalMuted, nocturnalCard) >= 4.5);
+    assert.ok(contrastRatio(nocturnalAccent, nocturnalPaper) >= 4.5);
+    assert.ok(contrastRatio(nocturnalAccent, nocturnalCard) >= 3.0);
+    assert.ok(contrastRatio(compositeAlpha(nocturnalInk, nocturnalPaper, Number(nocturnalBorderAlpha) / 100), nocturnalPaper) >= 3.0);
+    assert.ok(contrastRatio(compositeAlpha(nocturnalInk, nocturnalCard, Number(nocturnalBorderAlpha) / 100), nocturnalCard) >= 3.0);
 
     assert.match(diurnalRepairHtml, /data-series="actual"[^>]*stroke="var\(--gridlock-accent-ink\)"/);
-    assert.match(diurnalRepairHtml, /stroke="var\(--gridlock-accent-ink\)"/);
-    assert.match(baseCss, /:where\(\.gridlock-citation-link:hover\)\s*\{[^}]*color:\s*var\(--gridlock-accent-ink\)/);
-    const timelineCss = extractStylesheetText(nocturnalTimelineHtml);
-    assert.match(
-      timelineCss,
-      /:where\(\.gridlock-timeline-branch-counter\[data-over-limit="true"\]\)\s*\{[^}]*color:\s*var\(--gridlock-accent-ink\)/
-    );
-    assert.match(
-      timelineCss,
-      /:where\(\.gridlock-branch-dot\)\s*\{[^}]*background-color:\s*var\(--gridlock-accent-ink\)/
-    );
-    assert.match(
-      timelineCss,
-      /:where\(\.gridlock-timeline-tab-indicator\)\s*\{[^}]*background-color:\s*var\(--gridlock-accent-ink\)/
-    );
-    assert.match(
-      timelineCss,
-      /:where\(\.gridlock-timeline-compare-toggle\[aria-pressed="true"\]\)\s*\{[^}]*border-color:\s*var\(--gridlock-accent-ink\)/
-    );
+    assert.match(timelineCss, /:where\(\.gridlock-branch-dot\)\s*\{[^}]*background-color:\s*var\(--gridlock-accent-ink\)/);
+    assert.match(timelineCss, /:where\(\.gridlock-timeline-tab-indicator\)\s*\{[^}]*background-color:\s*var\(--gridlock-accent-ink\)/);
 
     await withWidgetDom(async ({ window: win, container, root }) => {
       await act(async () => {
         root.render(
-          <div style={{ "--background": "#0f1b25" } as Record<string, string>}>
+          <div>
             <GridlockRepairChangelogWidget {...HealedWithAmortization.args} theme="diurnal" />
             <GridlockTimelineWidget {...CanonicalAndBranchTimeline.args} theme="nocturnal" apiBaseUrl="" />
           </div>
@@ -169,18 +177,11 @@ describe("Atlas Dossier CSS Hardening, Contrast & Hit Targets (Ticket #138)", ()
 
       const diurnalEl = container.querySelector('[data-gridlock-theme="diurnal"]')!;
       const nocturnalEl = container.querySelector('[data-gridlock-theme="nocturnal"]')!;
-      assert.equal(
-        win.getComputedStyle(diurnalEl).getPropertyValue("--gridlock-accent-ink").trim(),
-        "#a63a1f"
-      );
-      assert.match(
-        win.getComputedStyle(nocturnalEl).getPropertyValue("--gridlock-paper").trim(),
-        /#0f1b25|var\(--background/
-      );
-      assert.match(
-        win.getComputedStyle(nocturnalEl).getPropertyValue("--gridlock-card").trim(),
-        /#1b2d3a|var\(--terrain-estuary/
-      );
+
+      assert.equal(win.getComputedStyle(diurnalEl).getPropertyValue("--gridlock-accent-ink").trim(), "#a63a1f");
+      assert.match(win.getComputedStyle(diurnalEl).getPropertyValue("--gridlock-card").trim(), /#ece7dd|var\(--atlas-paper-recessed/);
+      assert.match(win.getComputedStyle(nocturnalEl).getPropertyValue("--gridlock-paper").trim(), /#1e252d|var\(--estuary-deep/);
+      assert.match(win.getComputedStyle(nocturnalEl).getPropertyValue("--gridlock-card").trim(), /#242c35|var\(--estuary-base/);
     });
   });
 

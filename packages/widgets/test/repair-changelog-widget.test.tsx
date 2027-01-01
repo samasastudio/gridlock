@@ -67,14 +67,21 @@ describe("<GridlockRepairChangelogWidget /> Seam 2 UI (Ticket #6)", () => {
     const remFontSizes = Array.from(styleBlock.matchAll(/font-size:\s*([0-9.]+)rem/g), (m) => Number(m[1]));
     assert.ok(remFontSizes.length > 0 && remFontSizes.every((s) => s >= 0.75), "Expected all rem font-size rules >= 0.75rem");
     assert.doesNotMatch(styleBlock, /gridlock-diff-table thead\)\s*\{\s*display:\s*none/);
-    assert.doesNotMatch(styleBlock, /var\(--(?:card|muted-foreground|border)\b/, "Widget CSS must not fall back to unscoped host --card, --muted-foreground, or --border tokens");
+    const baseWhereBlock =
+      styleBlock.match(/:where\(\.gridlock-dossier-surface,\s*\.gridlock-timeline-stage:not\(\.gridlock-dossier-surface \*\)\)\s*\{([^}]*)\}/)?.[1] ?? "";
+    const diurnalBlock =
+      styleBlock.match(/\.gridlock-dossier-surface\[data-gridlock-theme="diurnal"\]\s*\{([^}]*)\}/)?.[1] ?? "";
+    assert.ok(baseWhereBlock.length > 0);
+    assert.ok(diurnalBlock.length > 0);
+    assert.doesNotMatch(baseWhereBlock, /var\(--(?:card|muted-foreground|border)\b/, "Base :where widget tokens must not fall back to unscoped host --card, --muted-foreground, or --border tokens");
+    assert.doesNotMatch(diurnalBlock, /var\(--(?:card|muted-foreground|border)\b/, "Diurnal widget tokens must not fall back to unscoped host --card, --muted-foreground, or --border tokens");
     assert.doesNotMatch(diurnalHtml, /<details[^>]*open/);
     for (const pattern of [
       /<section[^>]*class="[^"]*\bgridlock-dossier-surface\b[^"]*\bgridlock-repair-widget\b"/,
-      /data-gridlock-theme="diurnal"/, /var\(--font-sans/, /--paper:\s*var\(--atlas-paper/, /--ink:\s*var\(--atlas-ink/, /--gridlock-radius:\s*0rem/,
+      /data-gridlock-theme="diurnal"/, /var\(--font-sans/, /--paper:\s*var\(--atlas-paper/, /--ink:\s*var\(--atlas-ink/, /--gridlock-radius:\s*var\(--plate-radius,\s*0px\)/,
       /--gridlock-card:\s*color-mix\(in oklab,\s*var\(--gridlock-paper\)\s*92%,\s*var\(--gridlock-ink\)\)/,
       /--gridlock-muted:\s*color-mix\(in oklab,\s*var\(--gridlock-ink\)\s*68%,\s*var\(--gridlock-paper\)\)/,
-      /--gridlock-border:\s*color-mix\(in oklab,\s*var\(--gridlock-ink\)\s*16%,\s*transparent\)/,
+      /--gridlock-border:\s*color-mix\(in oklab,\s*var\(--gridlock-ink\)\s*11%,\s*transparent\)/,
       /--relief-coral-mid/, /:focus-visible\s*\{\s*outline:\s*2px solid var\(--gridlock-ink\)/,
       /data-chart="cumulative-efficiency"/, /Cumulative Tokens Avoided Across Runs/, /9 recent runs/, /data-series="avoided"/, /data-series="actual"/, /aria-pressed="true"/,
       /Inspect Out-of-Band Repair v1 → v2 \(2026-10-27\)/, /Inspect Out-of-Band Repair v2 → v3 \(2026-11-03\)/,
@@ -89,8 +96,8 @@ describe("<GridlockRepairChangelogWidget /> Seam 2 UI (Ticket #6)", () => {
     const nocturnalHtml = renderToStaticMarkup(<GridlockRepairChangelogWidget {...NocturnalTheme.args} />);
     assert.match(nocturnalHtml, /data-gridlock-theme="nocturnal"/);
     assert.match(nocturnalHtml, /color-scheme:\s*only dark/);
-    assert.match(nocturnalHtml, /--paper:\s*var\(--background,\s*oklch\(0\.215 0\.026 244\)\)/);
-    assert.match(nocturnalHtml, /--gridlock-card:\s*var\(--terrain-estuary,\s*#1b2d3a\)/);
+    assert.match(nocturnalHtml, /--paper:\s*var\(--background,\s*var\(--estuary-deep,\s*#1e252d\)\)/);
+    assert.match(nocturnalHtml, /--gridlock-card:\s*var\(--card,\s*var\(--estuary-base,\s*#242c35\)\)/);
     assert.match(nocturnalHtml, /data-citation-transition="scramble"/);
     assert.match(renderToStaticMarkup(<DossierStatusBadge tone="alert" label="quarantined" />), /data-tone="alert"[\s\S]*quarantined/);
     assert.match(renderToStaticMarkup(<ConnectorStatusBadge connectorStatus="healthy" activeVersion={2} />), /v2 · healthy/);

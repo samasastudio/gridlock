@@ -3,7 +3,7 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
   :where(.gridlock-timeline-stage) { display: flex; flex-direction: column; gap: 1rem; min-inline-size: 0; }
   :where(.gridlock-timeline-scrubber-bar) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; border-block-end: 1px solid var(--gridlock-border); padding-block-end: 0.5rem; }
   :where(.gridlock-timeline-stage .gridlock-section-heading) { margin: 0; font-family: var(--gridlock-font-label); font-size: 0.875rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gridlock-ink); }
-  :where(.gridlock-timeline-stage .gridlock-tab-list) { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; max-inline-size: 100%; }
+  :where(.gridlock-timeline-stage .gridlock-tab-list) { display: inline-flex; flex-wrap: wrap; gap: 0; max-inline-size: 100%; }
   :where(.gridlock-timeline-tab) {
     position: relative;
     min-block-size: 2.75rem;
@@ -16,7 +16,7 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
     justify-content: center;
     gap: 0.125rem;
     border: 0;
-    border-radius: var(--gridlock-radius);
+    border-radius: var(--gridlock-ctrl-radius);
     background-color: transparent;
     color: var(--gridlock-muted);
     font-family: var(--gridlock-font-mono);
@@ -25,6 +25,9 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
     letter-spacing: 0.06em;
     text-transform: uppercase;
     cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
     transition: color 320ms cubic-bezier(0.16, 1, 0.3, 1), background-color 320ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   :where(.gridlock-timeline-tab-head) {
@@ -40,7 +43,16 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
     text-transform: none;
     color: var(--gridlock-muted);
   }
-  :where(.gridlock-timeline-tab:hover, .gridlock-timeline-tab[aria-selected="true"]) { color: var(--gridlock-ink); background-color: var(--gridlock-card); }
+  @media (hover: hover) {
+    :where(.gridlock-timeline-tab:hover) {
+      color: var(--gridlock-ink);
+      background-color: var(--gridlock-surface-hover);
+    }
+  }
+  :where(.gridlock-timeline-tab[aria-selected="true"]) {
+    color: var(--gridlock-ink);
+    background-color: var(--gridlock-card);
+  }
   :where(.gridlock-branch-dot) { display: inline-block; flex-shrink: 0; inline-size: 0.45rem; block-size: 0.45rem; background-color: var(--gridlock-accent-ink); }
   :where(.gridlock-timeline-tab-indicator) { position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 2px; background-color: var(--gridlock-accent-ink); }
   :where(.gridlock-timeline-panel) { display: flex; flex-direction: column; gap: 1.15rem; min-inline-size: 0; }
@@ -81,7 +93,7 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
     padding-block: 0.25rem;
     padding-inline: 0.55rem;
     border: 1px solid var(--gridlock-border-strong);
-    border-radius: var(--gridlock-radius);
+    border-radius: var(--gridlock-ctrl-radius);
     background-color: var(--gridlock-paper);
     color: var(--gridlock-ink);
     font-family: var(--gridlock-font-mono);
@@ -92,7 +104,13 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
     opacity: 0.88;
     transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1), border-color 240ms cubic-bezier(0.16, 1, 0.3, 1);
   }
-  :where(.gridlock-timeline-img-btn:hover .gridlock-timeline-zoom-cue, .gridlock-timeline-img-btn:focus-visible .gridlock-timeline-zoom-cue) {
+  @media (hover: hover) {
+    :where(.gridlock-timeline-img-btn:hover .gridlock-timeline-zoom-cue) {
+      opacity: 1;
+      border-color: var(--gridlock-accent-ink);
+    }
+  }
+  :where(.gridlock-timeline-img-btn:focus-visible .gridlock-timeline-zoom-cue) {
     opacity: 1;
     border-color: var(--gridlock-accent-ink);
   }
@@ -103,11 +121,12 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
     inline-size: min(94vw, 76rem);
     max-inline-size: 94vw;
     max-block-size: 92dvh;
-    border: 1px solid var(--gridlock-border-strong);
-    border-radius: var(--gridlock-radius);
-    background-color: var(--gridlock-paper);
+    border: 1px solid var(--gridlock-overlay-edge);
+    border-radius: min(var(--gridlock-ctrl-radius), 6px);
+    background-color: var(--gridlock-overlay-surface);
     color: var(--gridlock-ink);
-    box-shadow: 0 24px 64px oklch(0.12 0.02 244 / 45%);
+    box-shadow: var(--gridlock-overlay-shadow);
+    backdrop-filter: blur(14px) saturate(1.1);
   }
   :where(dialog.gridlock-lightbox-dialog[open]) {
     display: flex;
@@ -119,7 +138,8 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
   :where(dialog.gridlock-lightbox-dialog::backdrop) {
     overflow: hidden;
     overscroll-behavior: contain;
-    background-color: oklch(0.14 0.02 244 / 82%);
+    background-color: var(--gridlock-overlay-backdrop);
+    backdrop-filter: blur(6px);
   }
   :where(.gridlock-lightbox-frame) {
     display: flex;
@@ -190,7 +210,7 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
   :where(.gridlock-timeline-lead) { max-inline-size: 64ch; font-family: var(--gridlock-font-serif); font-size-adjust: from-font; font-size: clamp(1.15rem, 1.05rem + 0.35vw, 1.32rem); line-height: 1.62; color: var(--gridlock-ink); }
   :where(.gridlock-additional-obs) { margin: 0; padding-inline-start: 1.15rem; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.875rem; color: var(--gridlock-ink); overflow-wrap: anywhere; }
   :where(.gridlock-additional-obs-meta) { font-family: var(--gridlock-font-mono); font-variant-numeric: tabular-nums; font-size: 0.75rem; color: var(--gridlock-muted); }
-  :where(.gridlock-citation-aged) { display: inline-flex; align-items: center; padding-block: 0.2rem; padding-inline: 0.5rem; border: 1px solid var(--gridlock-border); border-radius: var(--gridlock-radius); background-color: var(--gridlock-card); font-family: var(--gridlock-font-mono); font-size: 0.75rem; color: var(--gridlock-muted); }
+  :where(.gridlock-citation-aged) { display: inline-flex; align-items: center; padding-block: 0.2rem; padding-inline: 0.5rem; border: 1px solid var(--gridlock-border); border-radius: var(--gridlock-ctrl-radius); background-color: var(--gridlock-card); font-family: var(--gridlock-font-mono); font-size: 0.75rem; color: var(--gridlock-muted); }
   :where(.gridlock-timeline-disclosure) { margin-block-start: 0.35rem; }
   :where(.gridlock-timeline-invariant-strip) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding-block: 0.65rem; padding-inline: 0.9rem; background-color: var(--gridlock-card); border: 1px solid var(--gridlock-border); font-size: 0.8125rem; overflow-wrap: anywhere; }
   :where(.gridlock-timeline-stage .gridlock-provenance-meta) { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; max-inline-size: 100%; font-family: var(--gridlock-font-mono); font-size: 0.75rem; color: var(--gridlock-muted); }
@@ -205,20 +225,28 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
     padding-block: 0.2rem;
     padding-inline: 0.45rem;
     border: 1px solid var(--gridlock-border-strong);
-    border-radius: var(--gridlock-radius);
+    border-radius: var(--gridlock-ctrl-radius);
     background-color: var(--gridlock-paper);
     color: var(--gridlock-ink);
     font-family: var(--gridlock-font-mono);
     font-size: 0.75rem;
     text-align: start;
     cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
     overflow-wrap: anywhere;
     transition: border-color 240ms cubic-bezier(0.16, 1, 0.3, 1), background-color 240ms cubic-bezier(0.16, 1, 0.3, 1);
   }
-  :where(.gridlock-hop-btn:hover) {
-    color: var(--gridlock-accent-ink);
-    border-color: var(--gridlock-accent-ink);
-    background-color: var(--gridlock-card);
+  @media (hover: hover) {
+    :where(.gridlock-hop-btn:hover) {
+      color: var(--gridlock-ink);
+      border-color: var(--gridlock-accent-ink);
+      background-color: var(--gridlock-surface-hover);
+    }
+  }
+  :where(.gridlock-timeline-tab, .gridlock-hop-btn):active:not(:disabled) {
+    transform: scale(var(--press-scale, 0.985));
   }
   :where(.gridlock-hop-note) { display: inline-block; margin-inline-start: 0.45rem; color: var(--gridlock-muted); overflow-wrap: anywhere; }
   :where(.gridlock-painter-prompt) { padding-block: 0.6rem; padding-inline: 0.9rem; border: 1px solid var(--gridlock-border); background-color: var(--gridlock-card); font-size: 0.8125rem; color: var(--gridlock-ink); overflow-wrap: anywhere; }
@@ -250,7 +278,7 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
   }
 
   :where(.gridlock-timeline-compare-toggle[aria-pressed="true"]) {
-    color: var(--atlas-ink, #18181b);
+    color: var(--gridlock-hover-ink);
     border-color: var(--gridlock-accent-ink);
   }
 
@@ -271,94 +299,6 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
     }
   }
 
-  :where(.gridlock-timeline-branch-section) {
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-    padding-block-start: 0.9rem;
-    border-block-start: 1px solid var(--gridlock-border);
-    min-inline-size: 0;
-  }
-
-  :where(.gridlock-timeline-branch-head) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.45rem 1rem;
-  }
-
-  :where(.gridlock-timeline-branch-target) {
-    font-family: var(--gridlock-font-mono);
-    font-size: 0.75rem;
-    color: var(--gridlock-muted);
-    overflow-wrap: anywhere;
-  }
-
-  :where(.gridlock-timeline-branch-label) {
-    font-family: var(--gridlock-font-sans);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--gridlock-muted);
-  }
-
-  :where(.gridlock-timeline-branch-input) {
-    display: block;
-    box-sizing: border-box;
-    inline-size: 100%;
-    min-block-size: 4.75rem;
-    padding-block: 0.65rem;
-    padding-inline: 0.8rem;
-    border: 1px solid var(--gridlock-border-strong);
-    border-radius: var(--gridlock-radius);
-    background-color: var(--gridlock-card);
-    color: var(--gridlock-ink);
-    font-family: var(--gridlock-font-sans);
-    font-size: 0.875rem;
-    line-height: 1.5;
-    resize: vertical;
-  }
-
-  :where(.gridlock-timeline-branch-input:disabled) {
-    opacity: 0.56;
-    cursor: not-allowed;
-  }
-
-  :where(.gridlock-timeline-branch-input::placeholder) {
-    color: var(--gridlock-muted);
-    opacity: 1;
-  }
-
-  :where(.gridlock-timeline-branch-input[aria-invalid="true"]) {
-    border-color: var(--gridlock-accent-ink);
-  }
-
-  :where(.gridlock-timeline-branch-footer) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.65rem 1rem;
-  }
-
-  :where(.gridlock-timeline-branch-counter) {
-    font-family: var(--gridlock-font-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: 0.75rem;
-    color: var(--gridlock-muted);
-  }
-
-  :where(.gridlock-timeline-branch-counter[data-over-limit="true"]) {
-    color: var(--gridlock-accent-ink);
-    font-weight: 700;
-  }
-
-  :where(.gridlock-timeline-branch-section .gridlock-banner) {
-    margin-block-end: 0;
-  }
-
   @media (pointer: coarse) {
     :where(.gridlock-timeline-tab, .gridlock-hop-btn, .gridlock-lightbox-close) {
       min-block-size: 2.75rem;
@@ -369,6 +309,9 @@ export const GRIDLOCK_TIMELINE_WIDGET_STYLESHEET = `@layer gridlock-widgets {
   @media (prefers-reduced-motion: reduce) {
     :where(.gridlock-timeline-tab, .gridlock-hop-btn, .gridlock-timeline-zoom-cue) {
       transition: none;
+    }
+    :where(.gridlock-timeline-tab, .gridlock-hop-btn):active:not(:disabled) {
+      transform: none;
     }
   }
 
