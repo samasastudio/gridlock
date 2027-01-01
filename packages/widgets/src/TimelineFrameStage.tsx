@@ -113,7 +113,7 @@ export function TimelineFrameStage(props: TimelineFrameStageProps) {
                         aria-hidden="true"
                         layoutId={`${stageId}-active-timeline-tab`}
                         className="gridlock-timeline-tab-indicator"
-                        transition={{ type: "spring", visualDuration: 0.5, bounce: 0 }}
+                        transition={{ type: "spring", visualDuration: 0.2, bounce: 0 }}
                       />
                     ) : null}
                   </button>

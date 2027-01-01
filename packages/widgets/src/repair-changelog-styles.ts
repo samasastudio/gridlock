@@ -31,9 +31,12 @@ export const GRIDLOCK_REPAIR_CHANGELOG_STYLESHEET = `@layer gridlock-widgets {
     min-block-size: 1.5rem;
     padding: 0;
     border: 0;
-    border-radius: var(--gridlock-radius);
+    border-radius: var(--gridlock-ctrl-radius);
     background-color: transparent;
     cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
   :where(.gridlock-chart-axis) {
     display: flex;
@@ -48,7 +51,11 @@ export const GRIDLOCK_REPAIR_CHANGELOG_STYLESHEET = `@layer gridlock-widgets {
   :where(.gridlock-changelog-section) { margin-block-start: 2.25rem; padding-block-start: 1.5rem; border-block-start: 1px solid var(--gridlock-border); }
   :where(.gridlock-changelog-bar) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; border-block-end: 1px solid var(--gridlock-border); padding-block-end: 0.5rem; }
   :where(.gridlock-section-heading) { font-family: var(--gridlock-font-label); font-size: 0.875rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gridlock-ink); }
-  :where(.gridlock-tab-list) { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
+  :where(.gridlock-tab-list) {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0;
+  }
   :where(.gridlock-version-tab) {
     position: relative;
     min-block-size: 2.35rem;
@@ -57,7 +64,7 @@ export const GRIDLOCK_REPAIR_CHANGELOG_STYLESHEET = `@layer gridlock-widgets {
     display: inline-flex;
     align-items: center;
     border: 0;
-    border-radius: var(--gridlock-radius);
+    border-radius: var(--gridlock-ctrl-radius);
     background-color: transparent;
     color: var(--gridlock-muted);
     font-family: var(--gridlock-font-mono);
@@ -66,9 +73,27 @@ export const GRIDLOCK_REPAIR_CHANGELOG_STYLESHEET = `@layer gridlock-widgets {
     letter-spacing: 0.06em;
     text-transform: uppercase;
     cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
     transition: color 320ms cubic-bezier(0.16, 1, 0.3, 1), background-color 320ms cubic-bezier(0.16, 1, 0.3, 1);
   }
-  :where(.gridlock-version-tab:hover, .gridlock-version-tab[aria-selected="true"]) { color: var(--gridlock-ink); background-color: var(--gridlock-card); }
+  @media (hover: hover) {
+    :where(.gridlock-version-tab:hover) {
+      color: var(--gridlock-ink);
+      background-color: var(--gridlock-surface-hover);
+    }
+  }
+  :where(.gridlock-version-tab[aria-selected="true"]) {
+    color: var(--gridlock-ink);
+    background-color: var(--gridlock-card);
+  }
+  :where(.gridlock-version-tab):active:not(:disabled) {
+    transform: scale(var(--press-scale, 0.985));
+  }
+  :where(.gridlock-chart-marker):active:not(:disabled) {
+    transform: translate(-50%, -50%) scale(var(--press-scale, 0.985));
+  }
   :where(.gridlock-tab-indicator) {
     position: absolute;
     inset-inline: 0;
@@ -88,13 +113,19 @@ export const GRIDLOCK_REPAIR_CHANGELOG_STYLESHEET = `@layer gridlock-widgets {
   }
   @media (prefers-reduced-motion: reduce) {
     :where(.gridlock-version-tab) { transition: none; }
+    :where(.gridlock-version-tab):active:not(:disabled) {
+      transform: none;
+    }
+    :where(.gridlock-chart-marker):active:not(:disabled) {
+      transform: translate(-50%, -50%);
+    }
   }
   :where(.gridlock-invariant-strip) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding-block: 0.65rem; padding-inline: 0.9rem; background-color: var(--gridlock-card); border: 1px solid var(--gridlock-border); font-size: 0.8125rem; }
   :where(.gridlock-provenance-meta) { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-family: var(--gridlock-font-mono); font-size: 0.75rem; color: var(--gridlock-muted); }
   :where(.gridlock-diff-scroll) { overflow: auto; max-inline-size: 100%; container-type: inline-size; border: 1px solid var(--gridlock-border); }
   :where(.gridlock-diff-table) { inline-size: 100%; border-collapse: separate; border-spacing: 0; --label-2: "Before"; --label-3: "After"; font-size: 0.8125rem; }
   :where(.gridlock-diff-table caption) { padding-block: 0.55rem; padding-inline: 0.9rem; text-align: start; font-family: var(--gridlock-font-mono); font-size: 0.75rem; color: var(--gridlock-muted); background-color: var(--gridlock-card); border-block-end: 1px solid var(--gridlock-border); }
-  :where(.gridlock-diff-table thead) { position: sticky; inset-block-start: 0; z-index: 1; background-color: var(--gridlock-paper); }
+  :where(.gridlock-diff-table thead) { position: sticky; inset-block-start: 0; z-index: 1; background-color: var(--gridlock-card); }
   :where(.gridlock-diff-table thead th) { font-family: var(--gridlock-font-sans); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gridlock-muted); }
   :where(.gridlock-diff-table tbody th) { position: sticky; inset-inline-start: 0; background-color: var(--gridlock-card); text-align: start; font-weight: 600; }
   :where(.gridlock-diff-table th, .gridlock-diff-table td) { padding-block: 0.55rem; padding-inline: 0.9rem; border-block-end: 1px solid var(--gridlock-border); text-align: start; vertical-align: top; }

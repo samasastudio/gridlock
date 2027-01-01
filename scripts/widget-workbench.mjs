@@ -360,6 +360,7 @@ function resolveInitialWorkbenchSelection() {
     typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
   const requestedStory = params?.get("story") ?? "";
   const requestedTheme = params?.get("theme") ?? "";
+  const requestedMode = params?.get("mode") ?? "";
 
   const matchedModIdx = requestedStory
     ? MODULES.findIndex((mod) => getStoryKeys(mod).includes(requestedStory))
@@ -371,8 +372,9 @@ function resolveInitialWorkbenchSelection() {
   const initialThemeOverride =
     requestedTheme === "diurnal" || requestedTheme === "nocturnal" ? requestedTheme : "story";
   const initialHostDark = requestedTheme === "nocturnal";
+  const initialSurfaceMode = requestedMode === "operate" ? "operate" : "editorial";
 
-  return { initialModIdx, initialStoryKey, initialThemeOverride, initialHostDark };
+  return { initialModIdx, initialStoryKey, initialThemeOverride, initialHostDark, initialSurfaceMode };
 }
 
 function WorkbenchApp() {
@@ -383,6 +385,7 @@ function WorkbenchApp() {
   const [storyKey, setStoryKey] = useState(initialSelection.initialStoryKey);
   const [hostDark, setHostDark] = useState(initialSelection.initialHostDark);
   const [themeOverride, setThemeOverride] = useState(initialSelection.initialThemeOverride);
+  const [surfaceMode, setSurfaceMode] = useState<"editorial" | "operate">(initialSelection.initialSurfaceMode);
   const [narrow, setNarrow] = useState(false);
   const [liveMode, setLiveMode] = useState(false);
   const [force500, setForce500] = useState(false);
@@ -425,6 +428,7 @@ function WorkbenchApp() {
               <option value="diurnal">Theme: diurnal</option>
               <option value="nocturnal">Theme: nocturnal</option>
             </select>
+            <button type="button" onClick={() => setSurfaceMode((m) => (m === "operate" ? "editorial" : "operate"))} style={barCtrlStyle}>Mode: {surfaceMode === "operate" ? "Operate" : "Editorial"}</button>
             <button type="button" onClick={() => setHostDark((d) => !d)} style={barCtrlStyle}>Host: {hostDark ? "Dark" : "Light"}</button>
             <button type="button" onClick={() => setNarrow((n) => !n)} style={barCtrlStyle}>{narrow ? "Width: 420px" : "Width: Full"}</button>
             {liveMode && (
@@ -438,13 +442,15 @@ function WorkbenchApp() {
           </div>
         </div>
       </header>
-      <main style={{ maxWidth: narrow ? "420px" : "1040px", margin: "0 auto", padding: "2.5rem 1.25rem 4rem" }}>
-        {liveMode ? (
-          <Component key={mountKey} apiBaseUrl="" theme={effectiveTheme} />
-        ) : activeStory ? (
-          <Component {...activeStory.args} theme={effectiveTheme} />
-        ) : null}
-      </main>
+      <div style={{ background: surfaceMode === "operate" ? (hostDark ? "#1a2128" : "#ece7dd") : undefined, minHeight: "calc(100vh - 3rem)" }}>
+        <main data-surface-mode={surfaceMode} style={{ maxWidth: narrow ? "420px" : "1040px", margin: "0 auto", padding: "2.5rem 1.25rem 4rem" }}>
+          {liveMode ? (
+            <Component key={mountKey} apiBaseUrl="" theme={effectiveTheme} />
+          ) : activeStory ? (
+            <Component {...activeStory.args} theme={effectiveTheme} />
+          ) : null}
+        </main>
+      </div>
     </div>
   );
 }
@@ -498,11 +504,13 @@ const INDEX_HTML = `<!doctype html>
       }
       .dark {
         color-scheme: dark;
-        --background: #121c24;
+        --background: #1e252d;
         --foreground: #f4efe6;
-        --card: #22272d;
-        --muted-foreground: #a3b19b;
-        --border: rgba(244, 239, 230, 0.16);
+        --card: #242c35;
+        --estuary-ridge: #2c3540;
+        --estuary-elevated: #35404d;
+        --muted-foreground: #aeb6be;
+        --border: rgb(244 239 230 / 11%);
       }
       *, *::before, *::after { box-sizing: border-box; }
       body { margin: 0; background: var(--background, #f4efe6); color: var(--foreground, #18181b); font-family: var(--font-sans); }

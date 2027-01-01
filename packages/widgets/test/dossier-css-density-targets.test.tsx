@@ -205,7 +205,7 @@ describe("Atlas Dossier Compact Density & Milestone Readiness on Retained Widget
       );
       assert.equal(win.getComputedStyle(milestoneSvg).color, "#a63a1f");
       assert.equal(win.getComputedStyle(compactTimeline).backgroundColor, "#f4efe6");
-      assert.equal(win.getComputedStyle(compactRepair).color, "#18181b");
+      assert.equal(win.getComputedStyle(compactRepair).color, "#22272d");
     });
   });
 });

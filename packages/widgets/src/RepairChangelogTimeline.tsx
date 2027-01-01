@@ -96,7 +96,7 @@ export function RepairChangelogTimelineSection(props: {
                       aria-hidden="true"
                       layoutId={`${baseId}-active-version-tab`}
                       className="gridlock-tab-indicator"
-                      transition={{ type: "spring", visualDuration: 0.55, bounce: 0.05 }}
+                      transition={{ type: "spring", visualDuration: 0.2, bounce: 0 }}
                     />
                   ) : null}
                 </button>

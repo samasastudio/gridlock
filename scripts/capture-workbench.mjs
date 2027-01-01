@@ -8,6 +8,7 @@ function parseArgs(argv) {
   const parsed = {
     url: "http://127.0.0.1:6006",
     story: "",
+    mode: "",
     outDir: join(homedir(), ".cache", "gridlock-screenshots"),
   };
 
@@ -16,6 +17,11 @@ function parseArgs(argv) {
       parsed.url = arg.slice("--url=".length);
     } else if (arg.startsWith("--story=")) {
       parsed.story = arg.slice("--story=".length);
+    } else if (arg.startsWith("--mode=")) {
+      const value = arg.slice("--mode=".length);
+      if (value === "operate" || value === "editorial") {
+        parsed.mode = value;
+      }
     } else if (arg.startsWith("--out=")) {
       parsed.outDir = resolve(arg.slice("--out=".length));
     }
@@ -45,6 +51,8 @@ function findPlaywrightCoreEntry() {
     }
   }
 
+  candidates.push(resolve(process.cwd(), "../saj-agy-toolkit/tools/ui-climb/node_modules/playwright-core/index.mjs"));
+  candidates.push(resolve(process.cwd(), "../saj-agy-toolkit/tools/ui-climb/node_modules/playwright-core/index.js"));
   candidates.push(join(process.cwd(), "node_modules", "playwright-core", "index.mjs"));
   candidates.push(join(process.cwd(), "node_modules", "playwright-core", "index.js"));
 
@@ -72,7 +80,7 @@ function findChromeExecutable() {
 }
 
 async function main() {
-  const { url, story, outDir } = parseArgs(process.argv.slice(2));
+  const { url, story, mode, outDir } = parseArgs(process.argv.slice(2));
   const playwrightEntry = findPlaywrightCoreEntry();
   if (!playwrightEntry) {
     console.error(
@@ -106,6 +114,7 @@ async function main() {
   const shots = [
     { name: "desktop-diurnal-1280.png", width: 1280, height: 900, theme: "diurnal" },
     { name: "desktop-nocturnal-1280.png", width: 1280, height: 900, theme: "nocturnal" },
+    { name: "narrow-diurnal-680.png", width: 680, height: 900, theme: "diurnal" },
     { name: "mobile-diurnal-320.png", width: 320, height: 900, theme: "diurnal" },
   ];
 
@@ -117,6 +126,9 @@ async function main() {
       targetUrl.searchParams.set("theme", shot.theme);
       if (story) {
         targetUrl.searchParams.set("story", story);
+      }
+      if (mode) {
+        targetUrl.searchParams.set("mode", mode);
       }
       await page.goto(targetUrl.toString(), { waitUntil: "networkidle" });
       const outPath = join(outDir, shot.name);
