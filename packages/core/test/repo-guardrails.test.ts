@@ -857,4 +857,36 @@ describe("Repository Guardrails: RunStageSchema & Unused Slice Exports (Issue #2
     );
     assert.deepEqual(splitAssert, []);
   });
+
+  test("rejects bare .dark and nested :where() descendant combinators and hashes relative paths in ensure-ext4-deps.sh (Package A Retro)", () => {
+    const bareDark = evaluateSourceFileLintRules(
+      "packages/widgets/src/sample-styles.ts",
+      "export const CSS = `\n.dark .foo {\n  color: red;\n}\n`;\n"
+    );
+    assert.equal(bareDark.some((v) => v.includes("Bare `.dark`")), true);
+
+    const nestedDarkWhere = evaluateSourceFileLintRules(
+      "packages/widgets/src/sample-styles.ts",
+      "export const CSS = `\n:where(.dark .foo) {\n  color: red;\n}\n`;\n"
+    );
+    assert.equal(nestedDarkWhere.some((v) => v.includes("Descendant combinator inside `:where(...)`")), true);
+
+    const nestedModeWhere = evaluateSourceFileLintRules(
+      "packages/widgets/src/sample-styles.ts",
+      'export const CSS = `\n:where([data-surface-mode="operate"] .foo) {\n  color: red;\n}\n`;\n'
+    );
+    assert.equal(nestedModeWhere.some((v) => v.includes("Descendant combinator inside `:where(...)`")), true);
+
+    const safeWhere = evaluateSourceFileLintRules(
+      "packages/widgets/src/sample-styles.ts",
+      'export const CSS = `\n:where(.dark) :where([data-surface-mode="operate"]) :where(.foo) {\n  color: red;\n}\n`;\n'
+    );
+    assert.deepEqual(safeWhere, []);
+
+    const ensureScript = readFileSync(
+      join(process.cwd(), "scripts", "ensure-ext4-deps.sh"),
+      "utf-8"
+    );
+    assert.match(ensureScript, /path\.relative\(repoRoot,\s*file\)/);
+  });
 });

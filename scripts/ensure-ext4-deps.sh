@@ -32,10 +32,12 @@ PKG_SHA="$(
   node -e '
     const crypto = require("node:crypto");
     const fs = require("node:fs");
-    const deps = process.argv.slice(1).map((file) => {
+    const path = require("node:path");
+    const [repoRoot, ...files] = process.argv.slice(1);
+    const deps = files.map((file) => {
       const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
       return {
-        file,
+        file: path.relative(repoRoot, file),
         dependencies: pkg.dependencies ?? {},
         devDependencies: pkg.devDependencies ?? {},
       };
@@ -43,7 +45,7 @@ PKG_SHA="$(
     process.stdout.write(
       crypto.createHash("sha256").update(JSON.stringify(deps)).digest("hex")
     );
-  ' "$REPO_ROOT/package.json" "$REPO_ROOT"/packages/*/package.json
+  ' "$REPO_ROOT" "$REPO_ROOT/package.json" "$REPO_ROOT"/packages/*/package.json
 )"
 
 # In standard CI or non-virtiofs environments, exit fast when all declared dependencies exist

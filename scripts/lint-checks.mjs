@@ -639,6 +639,16 @@ export function evaluateSourceFileLintRules(relPathRaw, content) {
           );
         }
       }
+      if (/(?<!:where\()\.dark\s+/.test(line)) {
+        violations.push(
+          `${relPath}:${index + 1}: Bare \`.dark\` descendant combinator — wrap as \`:where(.dark) :where(...)\` for selector safety (CODING_STANDARDS.md §5)`
+        );
+      }
+      if (/:where\([^)]*(?:\.dark|\[data-surface-mode="[^"]+"\])\s+[^)]+\)/.test(line)) {
+        violations.push(
+          `${relPath}:${index + 1}: Descendant combinator inside \`:where(...)\` after \`.dark\` or \`[data-surface-mode]\` — split into \`:where(...) :where(...)\` for happy-dom & selector safety (CODING_STANDARDS.md §5)`
+        );
+      }
     }
   }
 

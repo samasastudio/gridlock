@@ -99,7 +99,6 @@ export type {
   GridlockRepository,
   PageLoader,
   PageLoaderResponse,
-  PainterImageEncodeOptions,
   PainterImageEncodeResult,
   PainterImageEncoder,
   RawCaptureMetadataTransition,

@@ -45,7 +45,7 @@ function createSolidRaster(width: number, height: number, channels: 3 | 4 = 3) {
 }
 
 describe("Sharp WebP Image Encoder Adapter & Smoke Step 2 (Ticket #11 Slice 1b)", () => {
-  test("Happy Path: sharpImageEncoder transcodes JPEG/PNG/WebP payloads, clamps non-finite quality, drives bootstrapCanvas on JPEG outputs, and stamps crimson/ivory banner + XMP rights served via GET asset route", async () => {
+  test("Happy Path: sharpImageEncoder transcodes JPEG/PNG/WebP payloads, clamps non-finite quality, drives bootstrapCanvas on JPEG outputs, and serves legacy isBranch WebP via GET asset route", async () => {
     const [jpegBuf, pngBuf, webpBuf] = await Promise.all([
       createSolidRaster(360, 200, 3).jpeg({ quality: 92 }).toBuffer(),
       createSolidRaster(240, 140, 4).png().toBuffer(),
@@ -130,12 +130,12 @@ describe("Sharp WebP Image Encoder Adapter & Smoke Step 2 (Ticket #11 Slice 1b)"
       type: "image",
     });
 
-    const encodedBranch = await sharpImageEncoder(
-      { mime_type: "image/jpeg", data: jpegBuf.toString("base64") },
-      { isBranch: true, watermarkText: SCENARIO_BRANCH_WATERMARK }
-    );
-    assert.equal(encodedBranch.ok, true);
-    if (!encodedBranch.ok) {
+    const encodedLegacy = await sharpImageEncoder({
+      mime_type: "image/jpeg",
+      data: jpegBuf.toString("base64"),
+    });
+    assert.equal(encodedLegacy.ok, true);
+    if (!encodedLegacy.ok) {
       return;
     }
 
@@ -155,8 +155,8 @@ describe("Sharp WebP Image Encoder Adapter & Smoke Step 2 (Ticket #11 Slice 1b)"
       prompt: "Legacy watermarked branch fixture",
       storageUri: `${ARTIFACT_BUCKET_URI}/branches/ephemeral/${DEFAULT_TIMELINE_ID}/branch_${DEFAULT_TIMELINE_ID}_t2_sharp_legacy.webp`,
       mimeType: "image/webp",
-      byteLength: encodedBranch.webpBuffer.byteLength,
-      sha256: createHash("sha256").update(encodedBranch.webpBuffer).digest("hex"),
+      byteLength: encodedLegacy.webpBuffer.byteLength,
+      sha256: createHash("sha256").update(encodedLegacy.webpBuffer).digest("hex"),
       isBranch: true,
       scenarioPrompt: "Simulate +500MW substation interconnection",
       epistemicLabel: SCENARIO_BRANCH_WATERMARK,
@@ -164,7 +164,7 @@ describe("Sharp WebP Image Encoder Adapter & Smoke Step 2 (Ticket #11 Slice 1b)"
       createdAt: legacyNow.toISOString(),
       expiresAt: new Date(legacyNow.getTime() + NINETY_DAYS_MS).toISOString(),
     });
-    await repository.saveGeneratedIllustration(legacyPlate, encodedBranch.webpBuffer);
+    await repository.saveGeneratedIllustration(legacyPlate, encodedLegacy.webpBuffer);
 
     await withGridlockTestServer(
       { repository, now: () => legacyNow },
@@ -176,36 +176,6 @@ describe("Sharp WebP Image Encoder Adapter & Smoke Step 2 (Ticket #11 Slice 1b)"
         assert.equal(assetRes.headers.get("cache-control"), "no-store");
         const branchWebp = Buffer.from(await assetRes.arrayBuffer());
         assert.equal(isWebpBuffer(branchWebp), true);
-
-        const meta = await sharp(branchWebp).metadata();
-        const xmpText = meta.xmp?.toString("utf-8") ?? "";
-        assert.ok(
-          xmpText.includes(
-            `<dc:rights>${SCENARIO_BRANCH_WATERMARK}</dc:rights>`
-          )
-        );
-
-        const { data: rawPixels, info } = await sharp(branchWebp)
-          .ensureAlpha()
-          .raw()
-          .toBuffer({ resolveWithObject: true });
-        const topBannerRowCount = 12;
-        const bannerPixels = Array.from(
-          { length: info.width * topBannerRowCount },
-          (_, idx) => ({
-            r: rawPixels[idx * 4] ?? 0,
-            g: rawPixels[idx * 4 + 1] ?? 0,
-            b: rawPixels[idx * 4 + 2] ?? 0,
-          })
-        );
-        assert.ok(
-          bannerPixels.some((p) => p.r > 130 && p.g < 75 && p.b < 75),
-          "Expected crimson banner background pixels in top rows"
-        );
-        assert.ok(
-          bannerPixels.some((p) => p.r > 210 && p.g > 205 && p.b > 195),
-          "Expected ivory watermark glyph pixels in top rows"
-        );
       }
     );
   });

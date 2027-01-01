@@ -225,9 +225,78 @@ describe("Cloud Run Service /healthz, Runtime Env & Container (Issue #11 Slice 4
   });
 
   test(
-    "Live Smoke Step 4 (opt-in LIVE_CLOUD_RUN_TEST=1): boots read-only start-cloud-run-service.mjs without GEMINI_API_KEY",
+    "Live Smoke Step 4 (opt-in LIVE_CLOUD_RUN_TEST=1): probes LIVE_CLOUD_RUN_URL or boots read-only start-cloud-run-service.mjs without GEMINI_API_KEY",
     { skip: !LIVE_CLOUD_RUN_TEST_ENABLED },
     async () => {
+      const liveBaseUrl = process.env.LIVE_CLOUD_RUN_URL?.trim().replace(/\/+$/, "");
+
+      const assertReadOnlyRoutes = async (baseUrl: string, diag: () => string) => {
+        const [
+          apiHealthRes,
+          scorecardRes,
+          changelogRes,
+          timelineRes,
+          optionsRes,
+          investigateRes,
+          branchRes,
+        ] = await Promise.all([
+          fetch(`${baseUrl}/api/health`),
+          fetch(`${baseUrl}/api/efficiency/scorecard`),
+          fetch(`${baseUrl}/api/repairs/changelog`),
+          fetch(`${baseUrl}/api/illustrations/timeline`),
+          fetch(`${baseUrl}/api/illustrations/timeline`, { method: "OPTIONS" }),
+          fetch(`${baseUrl}/api/investigate/plan`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ query: "retired endpoint" }),
+          }),
+          fetch(`${baseUrl}/api/illustrations/branch`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ interactionId: "retired", scenarioPrompt: "retired" }),
+          }),
+        ]);
+        assert.equal(apiHealthRes.status, 200, `api health failed: ${diag()}`);
+        const healthBody = HealthzResponseSchema.parse((await apiHealthRes.json()) as unknown);
+        assert.equal(healthBody.status, "ok");
+        assert.equal(scorecardRes.status, 200, `scorecard failed: ${diag()}`);
+        assert.equal(changelogRes.status, 200, `changelog failed: ${diag()}`);
+        assert.equal(timelineRes.status, 200, `timeline failed: ${diag()}`);
+        assert.equal(
+          optionsRes.headers.get("access-control-allow-methods"),
+          "GET, OPTIONS",
+          `unexpected CORS methods: ${diag()}`
+        );
+        assert.equal(investigateRes.status, 404, `investigate should be 404: ${diag()}`);
+        assert.equal(branchRes.status, 404, `branch should be 404: ${diag()}`);
+
+        const timelineJson: unknown = await timelineRes.json();
+        const firstNode =
+          typeof timelineJson === "object" &&
+          timelineJson !== null &&
+          "nodes" in timelineJson &&
+          Array.isArray(timelineJson.nodes)
+            ? timelineJson.nodes[0]
+            : undefined;
+        const assetPath =
+          typeof firstNode === "object" &&
+          firstNode !== null &&
+          "assetPath" in firstNode &&
+          typeof firstNode.assetPath === "string"
+            ? firstNode.assetPath
+            : "";
+        if (assetPath.length > 0) {
+          const assetRes = await fetch(`${baseUrl}${assetPath}`);
+          assert.equal(assetRes.status, 200, `asset ${assetPath} failed: ${diag()}`);
+          assert.match(assetRes.headers.get("content-type") ?? "", /image\/webp/);
+        }
+      };
+
+      if (liveBaseUrl) {
+        await assertReadOnlyRoutes(liveBaseUrl, () => `target=${liveBaseUrl}`);
+        return;
+      }
+
       const port = await allocateFreePort();
       const projectId = process.env.GCP_PROJECT_ID?.trim() || DEFAULT_GCP_PROJECT_ID;
       const bucketUri = ArtifactBucketUriSchema.parse(
@@ -262,35 +331,15 @@ describe("Cloud Run Service /healthz, Runtime Env & Container (Issue #11 Slice 4
         const healthBody = HealthzResponseSchema.parse((await healthRes.json()) as unknown);
         assert.equal(healthBody.status, "ok");
 
-        const [
-          apiHealthRes,
-          scorecardRes,
-          changelogRes,
-          timelineRes,
-          investigateRes,
-          branchRes,
-        ] = await Promise.all([
-          fetch(`${baseUrl}/api/health`),
-          fetch(`${baseUrl}/api/efficiency/scorecard`),
-          fetch(`${baseUrl}/api/repairs/changelog`),
-          fetch(`${baseUrl}/api/illustrations/timeline`),
-          fetch(`${baseUrl}/api/investigate/plan`, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ query: "retired endpoint" }),
-          }),
-          fetch(`${baseUrl}/api/illustrations/branch`, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ interactionId: "retired", scenarioPrompt: "retired" }),
-          }),
-        ]);
-        assert.equal(apiHealthRes.status, 200, `api health failed: ${stderr}`);
-        assert.equal(scorecardRes.status, 200, `scorecard failed: ${stderr}`);
-        assert.equal(changelogRes.status, 200, `changelog failed: ${stderr}`);
-        assert.equal(timelineRes.status, 200, `timeline failed: ${stderr}`);
-        assert.equal(investigateRes.status, 404, `investigate should be 404: ${stderr}`);
-        assert.equal(branchRes.status, 404, `branch should be 404: ${stderr}`);
+        try {
+          await assertReadOnlyRoutes(baseUrl, () => `exitCode=${String(child.exitCode)} stderr=${stderr}`);
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : String(error);
+          throw new Error(
+            `Live smoke request failed (${detail}) [exitCode=${String(child.exitCode)}, stderr=${stderr || "<empty>"}]`,
+            { cause: error }
+          );
+        }
 
         const exitPromise = new Promise<number | null>((resolve) => {
           child.once("exit", (code) => resolve(code));
