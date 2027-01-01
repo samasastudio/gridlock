@@ -11,6 +11,21 @@ const WIDGETS_ROOT = join(REPO_ROOT, "packages/widgets");
 const DIST_BUNDLE_PATH = join(WIDGETS_ROOT, "dist/index.js");
 const DIST_TYPES_DIR = join(WIDGETS_ROOT, "dist/types");
 
+const RETIRED_SYMBOLS = [
+  "GridlockConsoleWidget",
+  "WorkspaceLayoutRenderer",
+  "WorkspaceCardErrorBoundary",
+  "ProjectDossierCard",
+  "ObservationTimeline",
+  "MetricComparisonTable",
+  "FrameTimelineScrubber",
+  "ConnectorHealthCard",
+  "submitInvestigationPlan",
+  "buildInvestigatePlanUrl",
+  "submitScenarioBranch",
+  "buildScenarioBranchUrl",
+] as const;
+
 function collectDtsFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const fullPath = join(dir, entry.name);
@@ -90,6 +105,8 @@ describe("@samasastudio/gridlock-widgets compiled package exports", () => {
       "node:http",
       "@google-cloud/firestore",
       "sharp",
+      "tailwindcss",
+      "@base-ui",
     ]) {
       assert.equal(
         bundleSource.includes(forbidden),
@@ -105,24 +122,38 @@ describe("@samasastudio/gridlock-widgets compiled package exports", () => {
     for (const symbol of [
       "GridlockTimelineWidget",
       "GridlockRepairChangelogWidget",
+      "TimelineFrameStage",
       "GRIDLOCK_WIDGET_MANIFEST",
       "formatProjectCitationBadge",
       "fetchFrameTimelineSnapshot",
       "fetchRepairChangelogSnapshot",
-      "ProjectDossierCard",
-      "ObservationTimeline",
-      "MetricComparisonTable",
-      "FrameTimelineScrubber",
-      "ConnectorHealthCard",
-      "WorkspaceCardErrorBoundary",
-      "WorkspaceLayoutRenderer",
-      "GridlockConsoleWidget",
-      "submitInvestigationPlan",
+      "buildFrameTimelineUrl",
+      "buildIllustrationAssetUrl",
+      "buildRepairChangelogUrl",
+      "DossierStatusBadge",
+      "ConnectorStatusBadge",
+      "CopyCitationButton",
+      "DossierNumber",
+      "EDITORIAL_EASE",
+      "useIsReducedMotion",
     ]) {
       assert.equal(
-        symbol in imported && imported[symbol] !== undefined,
+        symbol in imported,
         true,
         `Expected compiled dist/index.js to export "${symbol}"`
+      );
+      assert.notEqual(
+        imported[symbol],
+        undefined,
+        `Expected compiled dist/index.js export "${symbol}" to be defined`
+      );
+    }
+
+    for (const symbol of RETIRED_SYMBOLS) {
+      assert.equal(
+        symbol in imported,
+        false,
+        `Expected compiled dist/index.js to omit retired symbol "${symbol}"`
       );
     }
 
@@ -159,21 +190,41 @@ describe("@samasastudio/gridlock-widgets compiled package exports", () => {
     );
   });
 
-  test("standalone dist/types/*.d.ts declarations have zero core/ts leaks and typecheck an external consumer", () => {
+  test("standalone dist/types/*.d.ts declarations have zero core/ts leaks, omit retired symbols, and typecheck an external consumer", () => {
     const dtsFiles = collectDtsFiles(DIST_TYPES_DIR);
     assert.equal(dtsFiles.length > 0, true, "Expected .d.ts files under dist/types");
 
     for (const dtsPath of dtsFiles) {
       const text = readFileSync(dtsPath, "utf-8");
+      for (const forbidden of [
+        "@samasastudio/gridlock-core",
+        "tailwindcss",
+        "@base-ui",
+      ]) {
+        assert.equal(
+          text.includes(forbidden),
+          false,
+          `Expected ${dtsPath} to exclude "${forbidden}"`
+        );
+      }
       assert.equal(
-        text.includes("@samasastudio/gridlock-core"),
+        /^\s*(?:import|export)\s+(?!type\b).*["']node:/m.test(text),
         false,
-        `Expected ${dtsPath} to rewrite @samasastudio/gridlock-core imports`
+        `Expected ${dtsPath} to exclude runtime node: module specifiers`
       );
       assert.equal(
         /from\s+["']\.[^"']+\.tsx?["']/.test(text),
         false,
         `Expected ${dtsPath} to rewrite relative .ts/.tsx extensions to .js`
+      );
+    }
+
+    const indexDts = readFileSync(join(DIST_TYPES_DIR, "index.d.ts"), "utf-8");
+    for (const retiredSymbol of RETIRED_SYMBOLS) {
+      assert.equal(
+        new RegExp(`\\b${retiredSymbol}\\b`).test(indexDts),
+        false,
+        `Expected dist/types/index.d.ts to omit retired symbol "${retiredSymbol}"`
       );
     }
 
@@ -186,10 +237,8 @@ describe("@samasastudio/gridlock-widgets compiled package exports", () => {
           '  DossierStatusBadge,',
           '  GridlockTimelineWidget,',
           '  GridlockRepairChangelogWidget,',
-          '  GridlockConsoleWidget,',
           '  type GridlockTimelineWidgetProps,',
           '  type GridlockRepairChangelogWidgetProps,',
-          '  type GridlockConsoleWidgetProps,',
           '  type GridlockWidgetDensity,',
           '  type GridlockWidgetTheme,',
           '  type DossierStatusTone,',
@@ -200,7 +249,6 @@ describe("@samasastudio/gridlock-widgets compiled package exports", () => {
           'const tone: DossierStatusTone = "milestone";',
           'const timelineProps: GridlockTimelineWidgetProps = { apiBaseUrl: "", theme, density };',
           'const repairProps: GridlockRepairChangelogWidgetProps = { apiBaseUrl: "", theme, density };',
-          'const consoleProps: GridlockConsoleWidgetProps = { apiBaseUrl: "", theme };',
           "",
           "export function Consumer() {",
           "  return (",
@@ -208,7 +256,6 @@ describe("@samasastudio/gridlock-widgets compiled package exports", () => {
           '      <DossierStatusBadge tone={tone} label="Verified" />',
           "      <GridlockTimelineWidget {...timelineProps} />",
           "      <GridlockRepairChangelogWidget {...repairProps} />",
-          "      <GridlockConsoleWidget {...consoleProps} />",
           "    </div>",
           "  );",
           "}",

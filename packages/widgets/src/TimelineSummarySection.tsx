@@ -45,7 +45,6 @@ export function TimelineWidgetLoadingPlaceholder() {
       <div className="gridlock-loading-stats" aria-hidden="true">
         <div className="gridlock-loading-stat" />
         <div className="gridlock-loading-stat" />
-        <div className="gridlock-loading-stat" />
       </div>
       <div className="gridlock-loading-chart" aria-hidden="true" />
       <div className="gridlock-loading-sheet" aria-hidden="true" />
@@ -60,8 +59,7 @@ export function TimelineHeadlineKpiStrip(props: { timeline: FrameTimelineRespons
     : "awaiting first filing";
   const items = [
     { label: "Verified Filings", value: kpis.canonicalMilestonesCount, sub: headSublabel, delay: 0.08 },
-    { label: "What-If Previews", value: kpis.scenarioBranchesCount, sub: "90-day what-if previews", delay: 0.2 },
-    { label: "Linked Filings", value: kpis.linkedFilingsCount, sub: "distinct TDLR project IDs", delay: 0.32 },
+    { label: "Linked Filings", value: kpis.linkedFilingsCount, sub: "distinct TDLR project IDs", delay: 0.2 },
   ];
 
   return (

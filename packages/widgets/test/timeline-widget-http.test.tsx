@@ -54,17 +54,21 @@ describe("<GridlockTimelineWidget /> Multi-Mode Shell, KPIs & Adaptive Summary (
     assert.match(nocturnalHtml, /color-scheme:\s*only dark/);
   });
 
-  test("Live HTTP 200 end-to-end: anchors to activeCanonicalIllustrationId, renders KPI trio + multi-observation prose, and serves valid image/webp bytes", async () => {
+  test("Live HTTP 200 end-to-end: anchors to activeCanonicalIllustrationId, renders 2-column KPI strip + multi-observation prose, omits branch composer, and serves valid image/webp bytes", async () => {
     const seeded = await seedTestFrameTimeline();
 
     await withTestTimelineServer({ repository: seeded.repository }, async (apiBaseUrl) => {
       const html = await streamHtml(<GridlockTimelineWidget apiBaseUrl={apiBaseUrl} snapshotPromise={fetchFrameTimelineSnapshot({ apiBaseUrl })} />);
 
       assert.doesNotMatch(html, new RegExp(SCENARIO_BRANCH_WATERMARK));
-      assert.deepEqual(readKpiValues(html), [2, 2, 2]);
+      assert.doesNotMatch(html, /What-If Previews/);
+      assert.doesNotMatch(html, /90-day what-if previews/);
+      assert.doesNotMatch(html, /<form\b/);
+      assert.doesNotMatch(html, /<textarea\b/);
+      assert.deepEqual(readKpiValues(html), [2, 2]);
       for (const pattern of [
         new RegExp(`data-illustration-id="${seeded.t2.illustrationId}"`), /data-branch="false"/, /Verified Filing/, /4 Timeline Updates/,
-        /Verified Filings/, new RegExp(`latest ${seeded.t2.illustrationId}`), /What-If Previews/, /90-day what-if previews/, /Linked Filings/, /distinct TDLR project IDs/,
+        /Verified Filings/, new RegExp(`latest ${seeded.t2.illustrationId}`), /Linked Filings/, /distinct TDLR project IDs/,
         /250,000 sq ft structural steel erection and chilled-water loop expansion/, /TABS2027003697/, /Construction Started/, /\$125,000,000/, /250,000 sq ft/, /2026-10-28/,
         /TABS2027004200/, /140,000 sq ft adjacent switchgear interconnect building/, /\$65,000,000/,
       ]) {
@@ -85,8 +89,14 @@ describe("<GridlockTimelineWidget /> Multi-Mode Shell, KPIs & Adaptive Summary (
 
     const sameOriginHtml = await streamHtml(<GridlockTimelineWidget apiBaseUrl="" snapshotPromise={Promise.resolve({ ok: true, timeline: seeded.timeline })} />);
     assert.match(sameOriginHtml, new RegExp(`src="/api/illustrations/assets/${seeded.t2.illustrationId}\\.webp"`));
+    assert.doesNotMatch(sameOriginHtml, /What-If Previews/);
+    assert.doesNotMatch(sameOriginHtml, /<form\b/);
+    assert.doesNotMatch(sameOriginHtml, /<textarea\b/);
 
     const branchHtml = renderToStaticMarkup(<GridlockTimelineWidget timeline={seeded.timeline} selectedIllustrationId={seeded.b1.illustrationId} apiBaseUrl="" />);
+    assert.doesNotMatch(branchHtml, /What-If Previews/);
+    assert.doesNotMatch(branchHtml, /<form\b/);
+    assert.doesNotMatch(branchHtml, /<textarea\b/);
     for (const pattern of [
       new RegExp(`data-illustration-id="${seeded.b1.illustrationId}"`), /data-branch="true"/, /data-tone="alert"/, /What-If Preview \(Unverified\)/,
       /Simulate \+400MW ERCOT substation interconnection delay/, /Unverified projection/, new RegExp(`Based on .+ \\(${seeded.t2.illustrationId}\\)`), /Expires/,
@@ -111,7 +121,7 @@ describe("<GridlockTimelineWidget /> Multi-Mode Shell, KPIs & Adaptive Summary (
 
     const emptyTimeline = FrameTimelineResponseSchema.parse({ timelineId: "empty-corridor", activeCanonicalIllustrationId: null, nodes: [], edges: [] });
     const emptyHtml = renderToStaticMarkup(<GridlockTimelineWidget timeline={emptyTimeline} />);
-    assert.deepEqual(readKpiValues(emptyHtml), [0, 0, 0]);
+    assert.deepEqual(readKpiValues(emptyHtml), [0, 0]);
     assert.match(emptyHtml, /awaiting first filing/);
     assert.match(emptyHtml, /0 Timeline Updates/);
     assert.match(emptyHtml, /data-empty-timeline="true"/);

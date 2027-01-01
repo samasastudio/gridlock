@@ -89,13 +89,11 @@ const LEGACY_MERGED_ASSERTION_FILES = new Set([
   "packages/core/test/investigate-filing-cards.test.ts",
   "packages/core/test/investigate-seam-cards.test.ts",
   "packages/core/test/tdlr-connector.test.ts",
-  "packages/widgets/test/project-dossier-card.test.tsx",
   "packages/widgets/test/repair-changelog-timeline.test.tsx",
   "packages/widgets/test/repair-changelog-widget.test.tsx",
   "packages/widgets/test/timeline-comparison-stage.test.tsx",
   "packages/widgets/test/timeline-frame-stage.test.tsx",
   "packages/widgets/test/timeline-widget-http.test.tsx",
-  "packages/widgets/test/workspace-cards-stories.test.tsx",
 ]);
 
 const LEGACY_USE_CASE_HTTP_STATUS_FILES = new Set([

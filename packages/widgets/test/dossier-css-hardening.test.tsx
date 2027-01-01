@@ -5,11 +5,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   GridlockRepairChangelogWidget,
   GridlockTimelineWidget,
-  ProjectDossierCard,
 } from "../src/index.ts";
 import { HealedWithAmortization } from "../stories/GridlockRepairChangelogWidget.stories.tsx";
 import { CanonicalAndBranchTimeline } from "../stories/GridlockTimelineWidget.stories.tsx";
-import { makeCitedProject } from "./helpers/workspace-card-fixtures.ts";
 import {
   extractStylesheetText,
   unwrapGridlockCascadeLayers,
@@ -57,7 +55,7 @@ function compositeAlpha(
 describe("Atlas Dossier CSS Hardening, Contrast & Hit Targets (Ticket #138)", () => {
   test("Seam G2.1: base stylesheet declares @layer base, gridlock-widgets; ahead of @layer gridlock-widgets {", async () => {
     const ssrHtml = renderToStaticMarkup(
-      <ProjectDossierCard citedProject={makeCitedProject()} theme="diurnal" />
+      <GridlockTimelineWidget {...CanonicalAndBranchTimeline.args} theme="diurnal" />
     );
     const css = extractStylesheetText(ssrHtml);
     assert.match(

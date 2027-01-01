@@ -1,6 +1,5 @@
 import {
   SCENARIO_BRANCH_WATERMARK,
-  type BranchIllustrationResponse,
   type EpistemicIllustrationLabel,
   type FrameTimelineEdge,
   type FrameTimelineNode,
@@ -68,7 +67,6 @@ export function formatEpistemicDisplayLabel(label: EpistemicIllustrationLabel): 
 
 export interface FrameTimelineKpis {
   canonicalMilestonesCount: number;
-  scenarioBranchesCount: number;
   linkedFilingsCount: number;
 }
 
@@ -182,10 +180,9 @@ export function buildTimelineTurnSublabel(node: FrameTimelineNode): string {
 
 export function computeFrameTimelineKpis(timeline: FrameTimelineResponse): FrameTimelineKpis {
   const canonicalMilestonesCount = timeline.nodes.filter((node) => !node.plate.isBranch).length;
-  const scenarioBranchesCount = timeline.nodes.length - canonicalMilestonesCount;
   const linkedFilingsCount = new Set(timeline.nodes.flatMap((node) => node.plate.projectNumbers)).size;
 
-  return { canonicalMilestonesCount, scenarioBranchesCount, linkedFilingsCount };
+  return { canonicalMilestonesCount, linkedFilingsCount };
 }
 
 export function resolveActiveTimelineNode(options: {
@@ -405,59 +402,5 @@ export function resolveCanonicalBaselineNode(options: {
   return orderTimelineNodes(nodes)
     .filter((node) => !node.plate.isBranch)
     .at(-1);
-}
-
-export function mergeBranchedNodeIntoTimeline(
-  timeline: FrameTimelineResponse,
-  branch: BranchIllustrationResponse
-): FrameTimelineResponse {
-  if (
-    branch.timelineId !== timeline.timelineId ||
-    branch.node.plate.timelineId !== timeline.timelineId
-  ) {
-    return timeline;
-  }
-
-  const incomingIllustration = branch.node.plate;
-  const remainingNodes = timeline.nodes.filter(
-    (existing) =>
-      existing.plate.illustrationId !== incomingIllustration.illustrationId &&
-      existing.plate.interactionId !== incomingIllustration.interactionId
-  );
-  const nextNodes = orderTimelineNodes([...remainingNodes, branch.node]);
-
-  const parentInteractionId = incomingIllustration.parentInteractionId;
-  const parentNode = parentInteractionId
-    ? nextNodes.find((node) => node.plate.interactionId === parentInteractionId)
-    : undefined;
-  const hasExistingEdge =
-    parentInteractionId !== null &&
-    timeline.edges.some(
-      (edge) =>
-        edge.parentInteractionId === parentInteractionId &&
-        edge.childInteractionId === incomingIllustration.interactionId
-    );
-
-  const nextEdges =
-    parentNode &&
-    parentNode.plate.interactionId !== incomingIllustration.interactionId &&
-    !hasExistingEdge
-      ? [
-          ...timeline.edges,
-          {
-            parentInteractionId: parentNode.plate.interactionId,
-            childInteractionId: incomingIllustration.interactionId,
-            parentIllustrationId: parentNode.plate.illustrationId,
-            childIllustrationId: incomingIllustration.illustrationId,
-            isBranch: incomingIllustration.isBranch,
-          },
-        ]
-      : timeline.edges;
-
-  return {
-    ...timeline,
-    nodes: nextNodes,
-    edges: nextEdges,
-  };
 }
 
