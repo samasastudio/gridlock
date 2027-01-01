@@ -2,16 +2,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
   createInMemoryGridlockRepository,
-  SCENARIO_BRANCH_WATERMARK,
   type GridlockRepository,
 } from "@samasastudio/gridlock-core";
 import {
   buildFrameTimelineUrl,
   buildIllustrationAssetUrl,
-  buildScenarioBranchUrl,
   fetchFrameTimelineSnapshot,
   fetchRepairChangelogSnapshot,
-  submitScenarioBranch,
 } from "../src/index.ts";
 import { seedTestFrameTimeline, withTestTimelineServer } from "./helpers/timeline-fixtures.ts";
 
@@ -96,166 +93,6 @@ describe("Frame Timeline HTTP Client (Ticket #34 Phase 1)", () => {
     try {
       const malformed = await fetchFrameTimelineSnapshot({ apiBaseUrl: "" });
       assert.deepEqual(malformed, { ok: false, message: "Malformed Frame Timeline payload" });
-    } finally {
-      globalThis.fetch = origFetch;
-    }
-  });
-
-  test("buildScenarioBranchUrl and submitScenarioBranch handle 201, 400, 404, 429, 503, 500, malformed JSON, and AbortSignal", async () => {
-    assert.equal(buildScenarioBranchUrl(""), "/api/illustrations/branch");
-    assert.equal(
-      buildScenarioBranchUrl("https://api.example.com///"),
-      "https://api.example.com/api/illustrations/branch"
-    );
-
-    const seeded = await seedTestFrameTimeline();
-
-    await withTestTimelineServer(
-      {
-        repository: seeded.repository,
-        geminiClient: seeded.geminiClient,
-        maxBranchesPerTimeline: 3,
-      },
-      async (apiBaseUrl) => {
-        const created = await submitScenarioBranch({
-          apiBaseUrl,
-          interactionId: `  ${seeded.t2.interactionId}  `,
-          scenarioPrompt: "  Simulate 345kV loop upgrade at Navarro County  ",
-          timelineId: "  texas-corridor-main  ",
-        });
-        assert.equal(created.ok, true);
-        if (created.ok) {
-          assert.equal(created.branch.plate.isBranch, true);
-          assert.equal(created.branch.plate.epistemicLabel, SCENARIO_BRANCH_WATERMARK);
-          assert.equal(created.branch.plate.parentInteractionId, seeded.t2.interactionId);
-          assert.equal(
-            created.branch.plate.scenarioPrompt,
-            "Simulate 345kV loop upgrade at Navarro County"
-          );
-          assert.equal(created.branch.node.plate.illustrationId, created.branch.plate.illustrationId);
-        }
-
-        const quota429 = await submitScenarioBranch({
-          apiBaseUrl,
-          interactionId: seeded.t2.interactionId,
-          scenarioPrompt: "Exceed active branch quota",
-        });
-        assert.equal(quota429.ok, false);
-        if (!quota429.ok) {
-          assert.equal(quota429.statusCode, 429);
-          assert.equal(quota429.errorCode, "branch_quota_exceeded");
-        }
-
-        const invalid400 = await submitScenarioBranch({
-          apiBaseUrl,
-          interactionId: seeded.t2.interactionId,
-          scenarioPrompt: "   ",
-        });
-        assert.equal(invalid400.ok, false);
-        if (!invalid400.ok) {
-          assert.equal(invalid400.statusCode, 400);
-          assert.equal(invalid400.errorCode, "invalid_request_body");
-        }
-
-        const missing404 = await submitScenarioBranch({
-          apiBaseUrl,
-          interactionId: "inter_missing_parent",
-          scenarioPrompt: "Fork unknown parent interaction",
-        });
-        assert.equal(missing404.ok, false);
-        if (!missing404.ok) {
-          assert.equal(missing404.statusCode, 404);
-          assert.equal(missing404.errorCode, "parent_illustration_not_found");
-        }
-
-        const abortController = new AbortController();
-        abortController.abort(new Error("Caller cancelled scenario branch"));
-        const aborted = await submitScenarioBranch({
-          apiBaseUrl,
-          interactionId: seeded.t2.interactionId,
-          scenarioPrompt: "Cancelled prompt",
-          signal: abortController.signal,
-        });
-        assert.equal(aborted.ok, false);
-        if (!aborted.ok) {
-          assert.equal(aborted.statusCode, undefined);
-          assert.equal(aborted.errorCode, undefined);
-          assert.match(aborted.message, /Caller cancelled scenario branch/);
-        }
-      }
-    );
-
-    const unavailableSeeded = await seedTestFrameTimeline();
-    await withTestTimelineServer({ repository: unavailableSeeded.repository }, async (apiBaseUrl) => {
-      const err503 = await submitScenarioBranch({
-        apiBaseUrl,
-        interactionId: unavailableSeeded.t2.interactionId,
-        scenarioPrompt: "Attempt branch without Gemini client",
-      });
-      assert.equal(err503.ok, false);
-      if (!err503.ok) {
-        assert.equal(err503.statusCode, 503);
-        assert.equal(err503.errorCode, "painter_unavailable");
-      }
-    });
-
-    const corruptRepo: GridlockRepository = {
-      ...createInMemoryGridlockRepository(),
-      async getGeneratedIllustrationByInteractionId() {
-        return { broken: true } as never;
-      },
-    };
-    await withTestTimelineServer({ repository: corruptRepo }, async (apiBaseUrl) => {
-      const err500 = await submitScenarioBranch({
-        apiBaseUrl,
-        interactionId: seeded.t2.interactionId,
-        scenarioPrompt: "Trigger corrupt parent 500",
-      });
-      assert.equal(err500.ok, false);
-      if (!err500.ok) {
-        assert.equal(err500.statusCode, 500);
-        assert.equal(err500.errorCode, "illustration_branch_error");
-      }
-    });
-
-    const origFetch = globalThis.fetch;
-    const stubCapture = { requestJson: "" };
-    globalThis.fetch = async (_input, init) => {
-      stubCapture.requestJson = String(init?.body ?? "");
-      return Response.json({ broken: true }, { status: 201 });
-    };
-    try {
-      const malformed = await submitScenarioBranch({
-        apiBaseUrl: "",
-        interactionId: `  ${seeded.t2.interactionId}  `,
-        scenarioPrompt: "  Malformed 201 response  ",
-        timelineId: "  texas-corridor-main  ",
-      });
-      assert.deepEqual(JSON.parse(stubCapture.requestJson), {
-        interactionId: seeded.t2.interactionId,
-        scenarioPrompt: "Malformed 201 response",
-        timelineId: "texas-corridor-main",
-      });
-      assert.deepEqual(malformed, { ok: false, message: "Malformed Scenario Branch payload" });
-
-      globalThis.fetch = async () =>
-        new Response("Bad Gateway", {
-          status: 502,
-          headers: { "content-type": "text/plain" },
-        });
-      const gateway502 = await submitScenarioBranch({
-        apiBaseUrl: "",
-        interactionId: seeded.t2.interactionId,
-        scenarioPrompt: "Plain-text gateway error",
-      });
-      assert.deepEqual(gateway502, {
-        ok: false,
-        statusCode: 502,
-        message: "Scenario Branch HTTP 502",
-      });
-      if (!gateway502.ok) {
-        assert.equal(gateway502.errorCode, undefined);
-      }
     } finally {
       globalThis.fetch = origFetch;
     }

@@ -4,144 +4,208 @@ import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   DossierStatusBadge,
-  MetricComparisonTable,
-  ObservationTimeline,
-  ProjectDossierCard,
+  GridlockRepairChangelogWidget,
+  GridlockTimelineWidget,
   type GridlockWidgetDensity,
 } from "../src/index.ts";
-import {
-  makeCitedProject,
-  makeInterleavedObservations,
-} from "./helpers/workspace-card-fixtures.ts";
+import { HealedWithAmortization } from "../stories/GridlockRepairChangelogWidget.stories.tsx";
+import { CanonicalAndBranchTimeline } from "../stories/GridlockTimelineWidget.stories.tsx";
 import {
   extractStylesheetText,
   unwrapGridlockCascadeLayers,
   withWidgetDom,
 } from "./helpers/dom-harness.ts";
 
-describe("Atlas Dossier Wave 6 Compact Density & Milestone Readiness (Ticket #138)", () => {
-  test("Seam G2.4: Wave 6 readiness adds tone='milestone' for ObservationTimeline and density='compact' across Workspace Layout cards", async () => {
-    const observations = makeInterleavedObservations();
+function findCssRuleDeclaration(
+  css: string,
+  selectorFragment: string,
+  propertyPattern: RegExp
+): { selector: string; body: string } | undefined {
+  return Array.from(css.matchAll(/([^{}@]+)\{([^{}]*)\}/g))
+    .map((match) => ({
+      selector: match[1]!.trim(),
+      body: match[2]!.trim(),
+    }))
+    .find(
+      (rule) =>
+        rule.selector.includes(selectorFragment) &&
+        propertyPattern.test(rule.body)
+    );
+}
+
+describe("Atlas Dossier Compact Density & Milestone Readiness on Retained Widgets (Ticket #138)", () => {
+  test("Seam G2.4: retains tone='milestone' and applies density='compact', nested-surface scaling, and density='comfortable' opt-out across GridlockTimelineWidget and GridlockRepairChangelogWidget", async () => {
     const milestoneBadgeHtml = renderToStaticMarkup(
       <DossierStatusBadge tone="milestone" label="2 $25M+ milestones" />
     );
     assert.match(milestoneBadgeHtml, /data-tone="milestone"/);
     assert.doesNotMatch(milestoneBadgeHtml, /data-tone="alert"/);
 
-    const timelineCardHtml = renderToStaticMarkup(
-      <ObservationTimeline
-        projectNumbers={["TABS2027003697", "TABS2027004112"]}
-        observations={observations}
-        density="compact"
+    const compactDensity: GridlockWidgetDensity = "compact";
+    const timelineCompactHtml = renderToStaticMarkup(
+      <GridlockTimelineWidget
+        {...CanonicalAndBranchTimeline.args}
+        density={compactDensity}
       />
     );
-    assert.match(timelineCardHtml, /data-gridlock-density="compact"/);
-    assert.match(timelineCardHtml, /data-tone="milestone"[\s\S]*2 \$25M\+ milestones/);
-    assert.doesNotMatch(
-      timelineCardHtml.replace(/<style[\s\S]*?<\/style>/g, ""),
-      /data-tone="alert"/
+    const repairCompactHtml = renderToStaticMarkup(
+      <GridlockRepairChangelogWidget
+        {...HealedWithAmortization.args}
+        density={compactDensity}
+      />
     );
+    assert.match(timelineCompactHtml, /data-gridlock-density="compact"/);
+    assert.match(repairCompactHtml, /data-gridlock-density="compact"/);
 
-    const compactDensity: GridlockWidgetDensity = "compact";
-    const dossierCompactHtml = renderToStaticMarkup(
-      <ProjectDossierCard citedProject={makeCitedProject()} density={compactDensity} />
-    );
-    const comparisonCompactHtml = renderToStaticMarkup(
-      <MetricComparisonTable rows={[makeCitedProject()]} density={compactDensity} />
-    );
-    assert.match(dossierCompactHtml, /data-gridlock-density="compact"/);
-    assert.match(comparisonCompactHtml, /data-gridlock-density="compact"/);
-
-    const css = extractStylesheetText(dossierCompactHtml);
-    assert.match(css, /:where\(\.gridlock-status-badge\[data-tone="milestone"\]\)/);
-    assert.match(css, /\[data-gridlock-density="compact"\][\s\S]*\.gridlock-kpi-value/);
-    const workspaceOnlyCss = css.slice(css.indexOf(".gridlock-workspace-card"));
-    assert.doesNotMatch(
-      workspaceOnlyCss,
-      /clamp\(1\.375rem,\s*1\.2rem\s*\+\s*0\.65vw,\s*1\.75rem\)/,
-      "workspace-card-styles must inherit compact KPI font-size from dossier-styles without duplication"
+    const standaloneTimelineHtml = renderToStaticMarkup(
+      <GridlockTimelineWidget {...CanonicalAndBranchTimeline.args} />
     );
     assert.doesNotMatch(
-      workspaceOnlyCss,
-      /padding:\s*clamp\(0\.95rem,\s*0\.85rem\s*\+\s*1cqi,\s*1\.35rem\)/,
-      "workspace-card-styles must inherit compact surface padding from dossier-styles without duplication"
-    );
-
-    const standaloneCardHtml = renderToStaticMarkup(
-      <ProjectDossierCard citedProject={makeCitedProject()} />
-    );
-    assert.doesNotMatch(
-      standaloneCardHtml.replace(/<style[\s\S]*?<\/style>/g, ""),
+      standaloneTimelineHtml.replace(/<style[\s\S]*?<\/style>/g, ""),
       /data-gridlock-density=/
     );
+
+    const css = extractStylesheetText(timelineCompactHtml);
+    assert.match(css, /:where\(\.gridlock-status-badge\[data-tone="milestone"\]\)/);
+    assert.match(css, /\[data-gridlock-density="compact"\][\s\S]*\.gridlock-kpi-value/);
 
     await withWidgetDom(async ({ window: win, container, root }) => {
       await act(async () => {
         root.render(
           <div>
-            <ProjectDossierCard citedProject={makeCitedProject()} density="compact" />
-            <ObservationTimeline
-              projectNumbers={["TABS2027003697", "TABS2027004112"]}
-              observations={observations}
+            <GridlockTimelineWidget
+              {...CanonicalAndBranchTimeline.args}
+              theme="diurnal"
+              density="compact"
+            />
+            <GridlockRepairChangelogWidget
+              {...HealedWithAmortization.args}
+              theme="diurnal"
               density="compact"
             />
             <article className="gridlock-dossier-surface" data-gridlock-theme="diurnal">
-              <ProjectDossierCard citedProject={makeCitedProject()} />
-              <ProjectDossierCard citedProject={makeCitedProject()} density="comfortable" />
+              <GridlockTimelineWidget
+                {...CanonicalAndBranchTimeline.args}
+                theme="diurnal"
+              />
+              <GridlockRepairChangelogWidget
+                {...HealedWithAmortization.args}
+                theme="diurnal"
+                density="comfortable"
+              />
+              <DossierStatusBadge tone="milestone" label="Verified milestone" />
+              <DossierStatusBadge tone="alert" label="Unverified preview" />
             </article>
           </div>
         );
       });
 
-      unwrapGridlockCascadeLayers(win.document);
+      const unwrappedSheets = unwrapGridlockCascadeLayers(win.document, {
+        requireLayerEnvelope: true,
+      });
+      const combinedCss = unwrappedSheets.join("\n");
 
-      const compactCard = container.querySelector('.gridlock-project-dossier-card[data-gridlock-density="compact"]');
-      const compactTimeline = container.querySelector('.gridlock-observation-timeline[data-gridlock-density="compact"]');
-      const autoNestedCard = container.querySelector('article.gridlock-dossier-surface > .gridlock-project-dossier-card:not([data-gridlock-density])');
-      const optOutNestedCard = container.querySelector('article.gridlock-dossier-surface > .gridlock-project-dossier-card[data-gridlock-density="comfortable"]');
-      assert.ok(compactCard);
+      const compactTimeline = container.querySelector(
+        '.gridlock-timeline-widget[data-gridlock-density="compact"]'
+      );
+      const compactRepair = container.querySelector(
+        '.gridlock-repair-widget[data-gridlock-density="compact"]'
+      );
+      const autoNestedTimeline = container.querySelector(
+        "article.gridlock-dossier-surface > .gridlock-timeline-widget:not([data-gridlock-density])"
+      );
+      const optOutNestedRepair = container.querySelector(
+        'article.gridlock-dossier-surface > .gridlock-repair-widget[data-gridlock-density="comfortable"]'
+      );
+      const milestoneBadge = container.querySelector(
+        'article.gridlock-dossier-surface > .gridlock-status-badge[data-tone="milestone"]'
+      );
+      const alertBadge = container.querySelector(
+        'article.gridlock-dossier-surface > .gridlock-status-badge[data-tone="alert"]'
+      );
+
       assert.ok(compactTimeline);
-      assert.ok(autoNestedCard);
-      assert.ok(optOutNestedCard);
+      assert.ok(compactRepair);
+      assert.ok(autoNestedTimeline);
+      assert.ok(optOutNestedRepair);
+      assert.ok(milestoneBadge);
+      assert.ok(alertBadge);
 
-      const compactHeader = compactCard.querySelector(".gridlock-repair-header");
-      const compactKpi = compactCard.querySelector(".gridlock-kpi-value");
-      const compactSpecimen = compactCard.querySelector(".gridlock-workspace-specimen");
-      const compactLead = compactCard.querySelector(".gridlock-workspace-lead");
-      const compactRail = compactTimeline.querySelector(".gridlock-timeline-rail");
-      const autoKpi = autoNestedCard.querySelector(".gridlock-kpi-value");
-      const autoSpecimen = autoNestedCard.querySelector(".gridlock-workspace-specimen");
-      const autoLead = autoNestedCard.querySelector(".gridlock-workspace-lead");
-      const optOutKpi = optOutNestedCard.querySelector(".gridlock-kpi-value");
-      const optOutSpecimen = optOutNestedCard.querySelector(".gridlock-workspace-specimen");
-      assert.ok(compactHeader);
-      assert.ok(compactKpi);
-      assert.ok(compactSpecimen);
-      assert.ok(compactLead);
-      assert.ok(compactRail);
-      assert.ok(autoKpi);
-      assert.ok(autoSpecimen);
-      assert.ok(autoLead);
+      const compactTimelineKpi = compactTimeline.querySelector(".gridlock-kpi-value");
+      const compactRepairKpi = compactRepair.querySelector(".gridlock-kpi-value");
+      const autoNestedKpi = autoNestedTimeline.querySelector(".gridlock-kpi-value");
+      const optOutKpi = optOutNestedRepair.querySelector(".gridlock-kpi-value");
+      const milestoneSvg = milestoneBadge.querySelector("svg");
+
+      assert.ok(compactTimelineKpi);
+      assert.ok(compactRepairKpi);
+      assert.ok(autoNestedKpi);
       assert.ok(optOutKpi);
-      assert.ok(optOutSpecimen);
+      assert.ok(milestoneSvg);
 
-      assert.equal(win.getComputedStyle(compactCard).gap, "1rem");
-      assert.equal(win.getComputedStyle(compactHeader).paddingBlockEnd, "0.85rem");
-      assert.equal(win.getComputedStyle(compactKpi).lineHeight, "1.08");
-      assert.equal(win.getComputedStyle(compactSpecimen).gap, "0.65rem");
-      assert.equal(win.getComputedStyle(compactSpecimen).paddingBlockStart, "0.9rem");
-      assert.equal(win.getComputedStyle(compactLead).lineHeight, "1.55");
-      assert.equal(win.getComputedStyle(compactRail).gap, "1.05rem");
+      const compactPaddingRule = findCssRuleDeclaration(
+        combinedCss,
+        '[data-gridlock-density="compact"]',
+        /padding:\s*clamp\(0\.95rem,\s*0\.85rem\s*\+\s*1cqi,\s*1\.35rem\)/
+      );
+      const compactKpiRule = findCssRuleDeclaration(
+        combinedCss,
+        ':not([data-gridlock-density="comfortable"])',
+        /font-size:\s*clamp\(1\.375rem,\s*1\.2rem\s*\+\s*0\.65vw,\s*1\.75rem\)/
+      );
+      const milestoneRule = findCssRuleDeclaration(
+        combinedCss,
+        '.gridlock-status-badge[data-tone="milestone"]',
+        /border-color:\s*var\(--gridlock-border-strong\)/
+      );
+      const alertRule = findCssRuleDeclaration(
+        combinedCss,
+        '.gridlock-status-badge[data-tone="alert"]',
+        /border-color:\s*var\(--gridlock-accent-ink\)/
+      );
 
-      assert.equal(win.getComputedStyle(autoNestedCard).gap, "1rem");
-      assert.equal(win.getComputedStyle(autoNestedCard).getPropertyValue("padding-block"), "1.15rem");
-      assert.equal(win.getComputedStyle(autoKpi).lineHeight, "1.08");
-      assert.equal(win.getComputedStyle(autoSpecimen).gap, "0.65rem");
-      assert.equal(win.getComputedStyle(autoLead).lineHeight, "1.55");
+      assert.ok(compactPaddingRule);
+      assert.ok(compactKpiRule);
+      assert.ok(milestoneRule);
+      assert.ok(alertRule);
 
-      assert.equal(win.getComputedStyle(optOutNestedCard).getPropertyValue("padding-block"), "1.75rem");
-      assert.equal(win.getComputedStyle(optOutKpi).lineHeight, "1.04");
-      assert.equal(win.getComputedStyle(optOutSpecimen).gap, "0.85rem");
+      assert.equal(compactTimeline.matches(compactPaddingRule.selector), true);
+      assert.equal(compactRepair.matches(compactPaddingRule.selector), true);
+      assert.equal(autoNestedTimeline.matches(compactPaddingRule.selector), false);
+      assert.equal(optOutNestedRepair.matches(compactPaddingRule.selector), false);
+
+      // happy-dom mis-evaluates nested `:where(A, B) :where(C)` descendant chains;
+      // expand the exact outer branches and inner target from the mounted CSS rule.
+      const kpiSelectorMatch = compactKpiRule.selector.match(
+        /^:where\((.+)\)\s+:where\(([^)]+)\)$/
+      );
+      assert.ok(kpiSelectorMatch);
+      const outerBranches = kpiSelectorMatch[1]!.split(",").map((part) => part.trim());
+      const expandedKpiSelector = outerBranches
+        .map((branch) => `${branch} ${kpiSelectorMatch[2]!.trim()}`)
+        .join(", ");
+
+      assert.equal(compactTimelineKpi.matches(expandedKpiSelector), true);
+      assert.equal(compactRepairKpi.matches(expandedKpiSelector), true);
+      assert.equal(autoNestedKpi.matches(expandedKpiSelector), true);
+      assert.equal(optOutKpi.matches(expandedKpiSelector), false);
+
+      assert.equal(milestoneBadge.matches(milestoneRule.selector), true);
+      assert.equal(milestoneBadge.matches(alertRule.selector), false);
+
+      assert.equal(win.getComputedStyle(compactTimelineKpi).lineHeight, "1.08");
+      assert.equal(win.getComputedStyle(compactRepairKpi).lineHeight, "1.08");
+      assert.equal(win.getComputedStyle(autoNestedKpi).lineHeight, "1.08");
+      assert.equal(win.getComputedStyle(optOutKpi).lineHeight, "1.08");
+
+      assert.equal(win.getComputedStyle(alertBadge).borderColor, "#a63a1f");
+      assert.notEqual(
+        win.getComputedStyle(milestoneBadge).borderColor,
+        win.getComputedStyle(alertBadge).borderColor
+      );
+      assert.equal(win.getComputedStyle(milestoneSvg).color, "#a63a1f");
+      assert.equal(win.getComputedStyle(compactTimeline).backgroundColor, "#f4efe6");
+      assert.equal(win.getComputedStyle(compactRepair).color, "#18181b");
     });
   });
 });

@@ -6,10 +6,9 @@ import { fetchFrameTimelineSnapshot, type FrameTimelineQuery, type FrameTimeline
 import { GRIDLOCK_TIMELINE_WIDGET_STYLESHEET } from "./timeline-widget-styles.ts";
 import { TimelineFrameStage } from "./TimelineFrameStage.tsx";
 import { TimelineProvenanceSection } from "./TimelineProvenanceSection.tsx";
-import { TimelineScenarioBranchSection } from "./TimelineScenarioBranchSection.tsx";
 import { TimelineHeadlineKpiStrip, TimelineSummarySection, TimelineWidgetLoadingPlaceholder } from "./TimelineSummarySection.tsx";
 import { DossierTitle } from "./RepairChangelogSections.tsx";
-import { useTimelineBranching } from "./useTimelineBranching.ts";
+import { useTimelineSelection } from "./useTimelineSelection.ts";
 
 const WIDGET_STYLESHEET_NODE = (
   <style href="gridlock-timeline-widget" precedence="default">{GRIDLOCK_TIMELINE_WIDGET_STYLESHEET}</style>
@@ -51,56 +50,43 @@ function LoadedTimelineDossierContent(props: {
   viewOptions: TimelineViewOptions;
 }) {
   const { baseId, timeline, viewOptions } = props;
-  const branching = useTimelineBranching({
-    baseTimeline: timeline,
+  const selection = useTimelineSelection({
+    timeline,
     apiBaseUrl: viewOptions.apiBaseUrl,
     selectedIllustrationId: viewOptions.selectedIllustrationId,
     initialIllustrationId: viewOptions.initialIllustrationId,
     onSelectIllustration: viewOptions.onSelectIllustration,
   });
-  const { effectiveTimeline, orderedNodes, activeNode } = branching;
+  const { orderedNodes, activeNode } = selection;
   const frameCountLabel = `${orderedNodes.length} ${orderedNodes.length === 1 ? "Timeline Update" : "Timeline Updates"}`;
 
   return (
     <>
       <header className="gridlock-repair-header">
-        <DossierTitle baseId={baseId} title={TIMELINE_TITLE} connectorId={effectiveTimeline.timelineId} />
+        <DossierTitle baseId={baseId} title={TIMELINE_TITLE} connectorId={timeline.timelineId} />
         <div className="gridlock-header-controls">
           <DossierStatusBadge tone="healthy" label={frameCountLabel} />
         </div>
       </header>
-      <TimelineHeadlineKpiStrip timeline={effectiveTimeline} />
+      <TimelineHeadlineKpiStrip timeline={timeline} />
       <TimelineFrameStage
         baseId={baseId}
         nodes={orderedNodes}
-        edges={effectiveTimeline.edges}
-        activeCanonicalIllustrationId={effectiveTimeline.activeCanonicalIllustrationId}
+        edges={timeline.edges}
+        activeCanonicalIllustrationId={timeline.activeCanonicalIllustrationId}
         activeIllustrationId={activeNode?.plate.illustrationId ?? null}
-        isComparing={branching.isComparing}
-        onCompareChange={branching.setIsComparing}
-        onSelectIllustration={branching.selectIllustration}
+        isComparing={selection.isComparing}
+        onCompareChange={selection.setIsComparing}
+        onSelectIllustration={selection.selectIllustration}
         apiBaseUrl={viewOptions.apiBaseUrl}
         assetUrlOverrides={viewOptions.assetUrlOverrides}
       >
         {activeNode ? (
           <TimelineSummarySection activeNode={activeNode} orderedNodes={orderedNodes}>
-            {viewOptions.apiBaseUrl !== undefined ? (
-              <TimelineScenarioBranchSection
-                baseId={baseId}
-                activeNode={branching.branchTargetNode ?? activeNode}
-                scenarioPrompt={branching.scenarioPrompt}
-                isSubmitting={branching.isSubmitting}
-                error={branching.branchError}
-                onPromptChange={branching.updateScenarioPrompt}
-                onSubmitBranch={(parentInteractionId) => {
-                  void branching.submitScenarioBranch(parentInteractionId);
-                }}
-              />
-            ) : null}
             <TimelineProvenanceSection
-              timeline={effectiveTimeline}
+              timeline={timeline}
               activeNode={activeNode}
-              onSelectIllustration={branching.selectIllustration}
+              onSelectIllustration={selection.selectIllustration}
             />
           </TimelineSummarySection>
         ) : null}

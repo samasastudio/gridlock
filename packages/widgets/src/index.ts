@@ -4,7 +4,6 @@ export const GRIDLOCK_WIDGET_MANIFEST = {
   packageName: "@samasastudio/gridlock-widgets",
   widgets: [
     "GridlockTimelineWidget",
-    "GridlockConsoleWidget",
     "GridlockRepairChangelogWidget",
   ] as const,
 };
@@ -38,36 +37,9 @@ export {
 export {
   buildFrameTimelineUrl,
   buildIllustrationAssetUrl,
-  buildScenarioBranchUrl,
   fetchFrameTimelineSnapshot,
-  submitScenarioBranch,
   type FrameTimelineQuery,
   type FrameTimelineSnapshotResult,
-  type SubmitScenarioBranchOptions,
-  type SubmitScenarioBranchResult,
 } from "./frame-timeline-client.ts";
 export { TimelineFrameStage, type TimelineFrameStageProps } from "./TimelineFrameStage.tsx";
 export { GridlockTimelineWidget, type GridlockTimelineWidgetProps } from "./GridlockTimelineWidget.tsx";
-export { ProjectDossierCard, type ProjectDossierCardProps } from "./ProjectDossierCard.tsx";
-export { FrameTimelineScrubber, type FrameTimelineScrubberProps } from "./FrameTimelineScrubber.tsx";
-export { ObservationTimeline, type ObservationTimelineProps } from "./ObservationTimeline.tsx";
-export { MetricComparisonTable, type MetricComparisonTableProps } from "./MetricComparisonTable.tsx";
-export { ConnectorHealthCard, type ConnectorHealthCardProps } from "./ConnectorHealthCard.tsx";
-export {
-  WorkspaceCardErrorBoundary,
-  type WorkspaceCardErrorBoundaryProps,
-} from "./WorkspaceCardErrorBoundary.tsx";
-export {
-  WorkspaceLayoutRenderer,
-  type WorkspaceLayoutRendererProps,
-} from "./WorkspaceLayoutRenderer.tsx";
-export {
-  buildInvestigatePlanUrl,
-  submitInvestigationPlan,
-  type SubmitInvestigationPlanOptions,
-  type SubmitInvestigationPlanResult,
-} from "./investigate-client.ts";
-export {
-  GridlockConsoleWidget,
-  type GridlockConsoleWidgetProps,
-} from "./GridlockConsoleWidget.tsx";
