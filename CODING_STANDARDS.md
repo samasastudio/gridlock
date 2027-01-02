@@ -62,7 +62,7 @@ Read during pre-PR code reviews (Standards axis) and when designing modules acro
 - **Cumulative Run Charts, Computed-Style Checks & Visual Screenshot Gate**: Plot sparse run history as cumulative value over time against actual spend with keyboard-focusable native `<button className="gridlock-chart-marker">` overlays sized to the CSS hit-target floor (`>= 1.5rem`, `>= 2.75rem` on coarse pointers), animating dashed SVG strokes via `opacity` instead of `pathLength` and keeping tablists flush (`gap: 0`). Format new widget CSS in `*-styles.ts` with one declaration per line (`npm run lint`), and verify density/theme/modifier overrides inside `@layer` / `:where(...)` against computed styles or real DOM behavior rather than stylesheet string matches alone. Before stopping for human review on UI changes, capture `1280px` diurnal, `1280px` nocturnal, `680px` narrow column, and `320px` mobile PNG screenshots from `localhost:6006` (via `npm run capture:workbench`) and inspect them via `read_file` for single-row alignment, Mineral Slate tonal separation, breathing room, and zero horizontal overflow.
 - **Design Plates & Skill Pointers**:
   - [`../profile-site/design-systems/`](../profile-site/design-systems/) — canonical `Atlas-Dossier-Design-System` and `HEX-Bento` visual reference plates.
-  - Skills (`motion`, `impeccable`, `saj-ui-architecture`, `saj-svg-artwork`, `vercel-composition-patterns`, `vercel-react-best-practices`).
+  - Skills (`motion`, `saj-ui-architecture`, `saj-svg-artwork`, `vercel-composition-patterns`, `vercel-react-best-practices`).
 
 ---
 
